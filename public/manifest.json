@@ -1,0 +1,13 @@
+{
+  "name": "CHAKA",
+  "short_name": "CHAKA",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E2E8F0",
+  "theme_color": "#009E5C",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
