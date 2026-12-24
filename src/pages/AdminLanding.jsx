@@ -1,0 +1,876 @@
+import { createContext, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { Check } from 'lucide-react';
+import AdminTopBar from '../components/admin/AdminTopBar';
+import AdminTabPanels from '../components/admin/AdminTabPanels';
+import {
+  INITIAL_ALERTS,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_BOOTH_QUEUE,
+  INITIAL_CHALLANS,
+  INITIAL_COMPLAINTS,
+  INITIAL_FARE_RULES,
+  INITIAL_GARAGES,
+  INITIAL_GOLD_PULLERS,
+  INITIAL_MAP_PINS,
+  INITIAL_OFFICERS,
+  INITIAL_PAYMENT_RECEIPTS,
+  INITIAL_QR_REGISTRY,
+  INITIAL_RATING_APPEALS,
+  INITIAL_SMS_TICKETS,
+  INITIAL_SOS_HISTORY,
+  INITIAL_ZONES,
+  SIMULATED_ALERT_POOL,
+  TRAFFIC_HOTSPOTS,
+  getRoleById,
+  getScopedAlerts,
+  getScopedSummary,
+  getScopedZones,
+  nowBnTime,
+  toBn,
+} from '../components/admin/adminRbacData';
+
+const AdminRbacContext = createContext(null);
+
+/** Ultra-subtle 3.6% Dhaka rickshaw-art floral/alpona tiling background on #FBF7EE */
+function AlponaCanvasPattern() {
+  const pid = useId().replace(/:/g, '');
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 h-full w-full opacity-[0.036]"
+    >
+      <defs>
+        <pattern id={`alpona-${pid}`} width="120" height="120" patternUnits="userSpaceOnUse">
+          <circle cx="60" cy="60" r="24" fill="none" stroke="#B45309" strokeWidth="1.2" />
+          <circle cx="60" cy="60" r="8" fill="none" stroke="#059669" strokeWidth="1.2" />
+          <path d="M60 22 C66 34 66 42 60 52 C54 42 54 34 60 22 Z" fill="#DC2626" />
+          <path d="M60 98 C66 86 66 78 60 68 C54 78 54 86 60 98 Z" fill="#DC2626" />
+          <path d="M22 60 C34 54 42 54 52 60 C42 66 34 66 22 60 Z" fill="#F59E0B" />
+          <path d="M98 60 C86 54 78 54 68 60 C78 66 86 66 98 60 Z" fill="#F59E0B" />
+          <path
+            d="M0 60 Q30 30 60 0 M60 120 Q90 90 120 60"
+            fill="none"
+            stroke="#059669"
+            strokeWidth="0.9"
+          />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#alpona-${pid})`} />
+    </svg>
+  );
+}
+
+/**
+ * `/admin` — Complete 6-Tab, 12-Feature City Corporation Command Center App Shell.
+ * Designed & developed by Afzal Hossain Miraz.
+ */
+export default function AdminLanding({ onEnterAdmin }) {
+  const [activeTab, setActiveTab] = useState('map');
+  const [roleId, setRoleId] = useState('super_admin');
+
+  // Shared Operational State across all 6 Tabs & 12 Features
+  const [zones] = useState(INITIAL_ZONES);
+  const [officers, setOfficers] = useState(INITIAL_OFFICERS);
+  const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+  const [goldPullers, setGoldPullers] = useState(INITIAL_GOLD_PULLERS);
+  const [sosHistory] = useState(INITIAL_SOS_HISTORY);
+  const [complaints, setComplaints] = useState(INITIAL_COMPLAINTS);
+  const [ratingAppeals, setRatingAppeals] = useState(INITIAL_RATING_APPEALS);
+  const [boothQueue, setBoothQueue] = useState(INITIAL_BOOTH_QUEUE);
+  const [qrRegistry, setQrRegistry] = useState(INITIAL_QR_REGISTRY);
+  const [fareRules, setFareRules] = useState(INITIAL_FARE_RULES);
+  const [challans, setChallans] = useState(INITIAL_CHALLANS);
+  const [paymentReceipts, setPaymentReceipts] = useState(INITIAL_PAYMENT_RECEIPTS);
+  const [garages, setGarages] = useState(INITIAL_GARAGES);
+  const [smsTickets, setSmsTickets] = useState(INITIAL_SMS_TICKETS);
+  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+
+  const simIndexRef = useRef(0);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+
+  const role = useMemo(() => getRoleById(roleId), [roleId]);
+  const scopedZones = useMemo(() => getScopedZones(role, zones), [role, zones]);
+  const scopedAlerts = useMemo(
+    () => getScopedAlerts(role, alerts, zones),
+    [role, alerts, zones]
+  );
+  const summary = useMemo(
+    () =>
+      getScopedSummary(
+        role,
+        zones,
+        alerts,
+        complaints,
+        boothQueue,
+        challans,
+        smsTickets
+      ),
+    [role, zones, alerts, complaints, boothQueue, challans, smsTickets]
+  );
+
+  const showFeedback = useCallback((msg) => {
+    clearTimeout(toastTimer.current);
+    setToast(msg);
+    toastTimer.current = setTimeout(() => setToast(null), 2700);
+  }, []);
+
+  const appendAudit = useCallback(
+    (category, detail, customActor) => {
+      setAuditLogs((prev) => [
+        {
+          id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          time: nowBnTime(),
+          actor: customActor || `${role.officer} (${role.shortBadge})`,
+          category,
+          detail,
+        },
+        ...prev,
+      ]);
+    },
+    [role]
+  );
+
+  // RBAC Role Switch (also logged to Audit Trail)
+  const handleRoleSwitch = useCallback(
+    (nextRoleId) => {
+      const nextRole = getRoleById(nextRoleId);
+      setRoleId(nextRoleId);
+      appendAudit(
+        'রোল পরিবর্তন',
+        `কমান্ড কনসোল ভিউ পরিবর্তন: ${nextRole.name} (${nextRole.scopeLabel})।`,
+        `${nextRole.officer} (${nextRole.shortBadge})`
+      );
+      showFeedback(`সক্রিয় রোল: ${nextRole.name}`);
+    },
+    [appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 1 & 3 Shared Alert / SOS Actions                            */
+  /* ---------------------------------------------------------------- */
+  const handleClaimAlert = useCallback(
+    (alertId) => {
+      const ts = nowBnTime();
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target || target.claimedBy) return;
+
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId ? { ...a, claimedBy: role.officer, claimedAt: ts } : a
+        )
+      );
+      appendAudit(
+        target.kind === 'sos' ? 'SOS ডিসপ্যাচ' : 'জোন অ্যালার্ট ক্লেইম',
+        `${target.plate} (${target.location}) অ্যালার্টটি দায়িত্বে নিয়েছেন।`
+      );
+      showFeedback(`${target.plate} অ্যালার্ট দায়িত্বে নেওয়া হয়েছে`);
+    },
+    [alerts, role.officer, appendAudit, showFeedback]
+  );
+
+  const handleDispatchSosAlert = useCallback(
+    (alertId) => {
+      const ts = nowBnTime();
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target || target.dispatchedBy || target.claimedBy) return;
+
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId
+            ? {
+                ...a,
+                dispatchedBy: role.officer,
+                dispatchedAt: ts,
+                claimedBy: a.claimedBy || role.officer,
+                claimedAt: a.claimedAt || ts,
+              }
+            : a
+        )
+      );
+      appendAudit(
+        '৯৯৯ পুলিশ ডিসপ্যাচ',
+        `${target.plate} (${target.location}) জরুরি SOS-এ ৯৯৯ ও নিকটস্থ টহল পুলিশ ডিসপ্যাচ করা হয়েছে।`
+      );
+      showFeedback(`${target.plate} SOS-এ ৯৯৯ ও পুলিশ ডিসপ্যাচ করা হয়েছে`);
+    },
+    [alerts, role.officer, appendAudit, showFeedback]
+  );
+
+  const handleCallSosAlert = useCallback(
+    (alertId) => {
+      const ts = nowBnTime();
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target) return;
+
+      setAlerts((prev) =>
+        prev.map((a) => (a.id === alertId ? { ...a, callLoggedAt: ts } : a))
+      );
+      appendAudit(
+        '৯৯৯ জরুরি কল',
+        `${target.plate} (${target.location}) SOS ঘটনায় জরুরি নম্বর (${target.emergencyPhone || '৯৯৯'})-এ কল সংযোগ করা হয়েছে।`
+      );
+      showFeedback(`জরুরি কল সংযুক্ত হচ্ছে (${target.emergencyPhone || '৯৯৯'})`);
+    },
+    [alerts, appendAudit, showFeedback]
+  );
+
+  const handleToggleWatchSosAlert = useCallback(
+    (alertId) => {
+      const ts = nowBnTime();
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target) return;
+      const nextWatching = !target.watchingBy;
+
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId
+            ? {
+                ...a,
+                watchingBy: nextWatching ? role.officer : null,
+                watchingAt: nextWatching ? ts : null,
+              }
+            : a
+        )
+      );
+      if (nextWatching) {
+        appendAudit(
+          'SOS লাইভ পর্যবেক্ষণ',
+          `${target.plate} (${target.location}) জরুরি SOS লাইভ পিন পর্যবেক্ষণে নিয়েছেন।`
+        );
+      }
+      showFeedback(
+        nextWatching
+          ? `${target.plate} SOS লাইভ পর্যবেক্ষণে নেওয়া হয়েছে`
+          : `${target.plate} SOS পর্যবেক্ষণ টগল বন্ধ করা হয়েছে`
+      );
+    },
+    [alerts, role.officer, appendAudit, showFeedback]
+  );
+
+  const handleResolveSos = useCallback(
+    (alertId) => {
+      const ts = nowBnTime();
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target || target.resolved) return;
+
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId
+            ? {
+                ...a,
+                claimedBy: a.claimedBy || role.officer,
+                claimedAt: a.claimedAt || ts,
+                resolved: true,
+                resolvedAt: ts,
+              }
+            : a
+        )
+      );
+      appendAudit(
+        'SOS নিষ্পত্তি',
+        `${target.plate} (${target.location}) জরুরি SOS নিরাপদে সমাধান ও ক্লোজ করা হয়েছে।`
+      );
+      showFeedback(`${target.plate} SOS সফলভাবে সমাধান হয়েছে ✓`);
+    },
+    [alerts, role.officer, appendAudit, showFeedback]
+  );
+
+  const handleWarnSmsAlert = useCallback(
+    (alertId) => {
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target || target.smsSent) return;
+
+      setAlerts((prev) =>
+        prev.map((a) => (a.id === alertId ? { ...a, smsSent: true } : a))
+      );
+      appendAudit(
+        'সতর্কবার্তা SMS',
+        `১৬২৪৭ গেটওয়ে দিয়ে চালক ${target.puller} (${target.plate})-কে জোন সীমা লঙ্ঘনের সতর্কবার্তা পাঠানো হয়েছে।`
+      );
+      showFeedback(`${target.plate}-কে ১৬২৪৭ সতর্ক SMS পাঠানো হয়েছে`);
+    },
+    [alerts, appendAudit, showFeedback]
+  );
+
+  const handleIssueChallanAlert = useCallback(
+    (alertId) => {
+      const target = alerts.find((a) => a.id === alertId);
+      if (!target || target.challanId) return;
+
+      const echId = `ECH-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
+      const isFirstTime = target.historyTag?.includes('১ম বার');
+      const fineAmount = isFirstTime ? 0 : 200;
+      const ruleLabel = isFirstTime ? '১ম বার: শুধু সতর্ক SMS' : '২য়+ বার: অটো জরিমানা';
+
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId
+            ? {
+                ...a,
+                challanId: echId,
+                claimedBy: a.claimedBy || role.officer,
+                claimedAt: a.claimedAt || nowBnTime(),
+              }
+            : a
+        )
+      );
+      setChallans((prev) => [
+        {
+          id: echId,
+          plate: target.plate,
+          puller: target.puller,
+          garage: target.garage,
+          zoneId: target.zoneId,
+          trustScore: isFirstTime ? 82 : 64,
+          offenseCount: isFirstTime ? 1 : 2,
+          ruleLabel,
+          reason: `ম্যাপ ব্রেক: ${target.location}`,
+          amount: fineAmount,
+          paid: isFirstTime,
+          method: isFirstTime ? 'সতর্ক SMS (৳০)' : null,
+          time: nowBnTime(),
+        },
+        ...prev,
+      ]);
+
+      // Increment garage repeat-violation counter & auto-flag if >= 5
+      if (!isFirstTime) {
+        setGarages((prev) =>
+          prev.map((g) => {
+            if (g.name !== target.garage) return g;
+            const nextCount = g.repeatViolations30d + 1;
+            return {
+              ...g,
+              repeatViolations30d: nextCount,
+              permitSuspended: g.permitSuspended || nextCount >= 5,
+            };
+          })
+        );
+      }
+
+      appendAudit(
+        'ই-চালান ইস্যু',
+        `${target.plate} (${target.puller}) — ${ruleLabel} অনুযায়ী ${echId} (৳${toBn(fineAmount)}) ইস্যু হয়েছে।`
+      );
+      showFeedback(`ই-চালান ${echId} (৳${toBn(fineAmount)}) ইস্যু ও লেজারে যুক্ত হয়েছে`);
+    },
+    [alerts, role.officer, appendAudit, showFeedback]
+  );
+
+  const handleSimulateAlert = useCallback(() => {
+    const template =
+      SIMULATED_ALERT_POOL[simIndexRef.current % SIMULATED_ALERT_POOL.length];
+    simIndexRef.current += 1;
+
+    const newAlert = {
+      ...template,
+      id: `alt-sim-${Date.now()}`,
+      claimedBy: null,
+      claimedAt: null,
+      smsSent: false,
+      challanId: null,
+    };
+
+    setAlerts((prev) => [newAlert, ...prev]);
+    appendAudit(
+      'লাইভ জোন অ্যালার্ট',
+      `নতুন গ্রেস-পরবর্তী জোন ব্রেক সনাক্ত: ${newAlert.plate} (${newAlert.location})।`
+    );
+    showFeedback(`নতুন জোন-ব্রেক সনাক্ত: ${newAlert.plate}`);
+  }, [appendAudit, showFeedback]);
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 2 Actions — Officer Reassign & Gold Multi-Zone Pass         */
+  /* ---------------------------------------------------------------- */
+  const handleReassignOfficer = useCallback(
+    (officerId, updates) => {
+      const target = officers.find((o) => o.id === officerId);
+      const nextZone = zones.find((z) => z.id === updates.zoneId);
+      if (!target) return;
+
+      const zoneCoords = {
+        'DNCC-ZA': [206, 224],
+        'DNCC-ZB': [606, 128],
+        'DSCC-ZA': [442, 334],
+      };
+      const zoneGeo = {
+        'DNCC-ZA': [23.7625, 90.3605],
+        'DNCC-ZB': [23.8072, 90.3685],
+        'DSCC-ZA': [23.7515, 90.3735],
+      };
+      const coords = zoneCoords[updates.zoneId] || [target.mapX, target.mapY];
+      const geo = zoneGeo[updates.zoneId] || [target.lat, target.lng];
+
+      setOfficers((prev) =>
+        prev.map((o) =>
+          o.id === officerId
+            ? {
+                ...o,
+                zoneId: updates.zoneId,
+                shift: updates.shift,
+                post: updates.post,
+                mapX: coords[0],
+                mapY: coords[1],
+                lat: geo[0],
+                lng: geo[1],
+                onRoad: updates.shift === 'সকাল ৮টা–৪টা',
+              }
+            : o
+        )
+      );
+      appendAudit(
+        'অফিসার রদবদল',
+        `${target.name} (${target.rank})-কে ${nextZone?.code || updates.zoneId} (${updates.shift}, ${updates.post})-এ পদায়ন করা হয়েছে।`
+      );
+      showFeedback(`${target.name}-এর ডিউটি রদবদল সংরক্ষিত হয়েছে`);
+    },
+    [officers, zones, appendAudit, showFeedback]
+  );
+
+  const handleToggleGoldPass = useCallback(
+    (pullerId, nextStatus) => {
+      const target = goldPullers.find((gp) => gp.id === pullerId);
+      if (!target) return;
+
+      setGoldPullers((prev) =>
+        prev.map((gp) => (gp.id === pullerId ? { ...gp, status: nextStatus } : gp))
+      );
+      appendAudit(
+        'মাল্টি-জোন গোল্ড পাস',
+        nextStatus === 'approved'
+          ? `চালক ${target.puller} (${target.plate})-এর গোল্ড মাল্টি-জোন পাস অনুমোদন করা হয়েছে।`
+          : `চালক ${target.puller} (${target.plate})-এর গোল্ড মাল্টি-জোন পাস রিভোক করা হয়েছে।`
+      );
+      showFeedback(
+        nextStatus === 'approved'
+          ? `${target.plate}-এর গোল্ড মাল্টি-জোন পাস অনুমোদিত ✓`
+          : `${target.plate}-এর গোল্ড মাল্টি-জোন পাস রিভোকড`
+      );
+    },
+    [goldPullers, appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 3 Actions — Complaint Status SMS & Puller Rating Appeals    */
+  /* ---------------------------------------------------------------- */
+  const handleUpdateComplaintStatus = useCallback(
+    (complaintId, nextStatus) => {
+      const target = complaints.find((c) => c.id === complaintId);
+      if (!target || target.status === nextStatus) return;
+
+      setComplaints((prev) =>
+        prev.map((c) => (c.id === complaintId ? { ...c, status: nextStatus } : c))
+      );
+      appendAudit(
+        'অভিযোগ ও SMS আপডেট',
+        `অভিযোগ ${complaintId} (${target.plate}) স্ট্যাটাস "${nextStatus}"-এ উন্নীত এবং অভিযোগকারীকে বাংলা SMS পাঠানো হয়েছে।`
+      );
+      showFeedback(`${complaintId}: "${nextStatus}" — যাত্রীর ফোনে বাংলা SMS পাঠানো হয়েছে`);
+    },
+    [complaints, appendAudit, showFeedback]
+  );
+
+  const handleDecideRatingAppeal = useCallback(
+    (appealId, decision) => {
+      const target = ratingAppeals.find((a) => a.id === appealId);
+      if (!target) return;
+
+      setRatingAppeals((prev) =>
+        prev.map((a) => (a.id === appealId ? { ...a, status: decision } : a))
+      );
+      appendAudit(
+        'রেটিং আপিল রায়',
+        decision === 'approved'
+          ? `${target.puller} (${target.plate})-এর ভয়েস আপিল মঞ্জুর; অস্বাভাবিক ১★ স্পাইক বাতিল ও ট্রাস্ট স্কোর সুরক্ষিত।`
+          : `${target.puller} (${target.plate})-এর রেটিং আপিল নামঞ্জুর করা হয়েছে।`
+      );
+      showFeedback(
+        decision === 'approved'
+          ? `${target.plate} আপিল মঞ্জুর — ট্রাস্ট স্কোর সুরক্ষিত ✓`
+          : `${target.plate} আপিল নামঞ্জুর করা হয়েছে`
+      );
+    },
+    [ratingAppeals, appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 4 Actions — Booth NID Onboarding & QR Revoke / Issue        */
+  /* ---------------------------------------------------------------- */
+  const handleBoothVerify = useCallback(
+    (appId) => {
+      const target = boothQueue.find((b) => b.id === appId);
+      if (!target) return;
+
+      setBoothQueue((prev) =>
+        prev.map((b) => (b.id === appId ? { ...b, stage: 'booth_verified' } : b))
+      );
+      appendAudit(
+        'বুথ NID যাচাই',
+        `আবেদন ${appId} (${target.puller}) — বুথে NID ও লাইভ ছবি যাচাই সম্পন্ন করে সিটি অ্যাডমিনে প্রেরণ করা হয়েছে।`
+      );
+      showFeedback(`${appId} বুথ যাচাই সম্পন্ন ও অ্যাডমিনে প্রেরিত`);
+    },
+    [boothQueue, appendAudit, showFeedback]
+  );
+
+  const handleFinalRegistrationDecision = useCallback(
+    (appId, decision) => {
+      const target = boothQueue.find((b) => b.id === appId);
+      if (!target) return;
+
+      setBoothQueue((prev) =>
+        prev.map((b) => (b.id === appId ? { ...b, stage: decision } : b))
+      );
+
+      if (decision === 'approved') {
+        setQrRegistry((prev) => [
+          {
+            id: `qr-${Date.now()}`,
+            plate: target.proposedPlate,
+            plateColor: target.plateColor,
+            zoneId: target.zoneId,
+            puller: target.puller,
+            garage: target.garage,
+            status: 'সক্রিয়',
+            scans30d: 1,
+            note: `${target.booth} থেকে নতুন অনুমোদিত ও ইস্যুকৃত`,
+          },
+          ...prev,
+        ]);
+        appendAudit(
+          'নিবন্ধন অনুমোদন ও QR ইস্যু',
+          `${target.puller} (NID: ${target.nid})-এর আবেদন চূড়ান্ত অনুমোদিত এবং নতুন QR প্লেট ${target.proposedPlate} ইস্যু করা হয়েছে।`
+        );
+        showFeedback(`${target.proposedPlate} নিবন্ধন অনুমোদিত ও QR ইস্যুকৃত ✓`);
+      } else {
+        appendAudit(
+          'নিবন্ধন বাতিল',
+          `আবেদন ${appId} (${target.puller}) সিটি অ্যাডমিন কর্তৃক বাতিল করা হয়েছে।`
+        );
+        showFeedback(`${appId} আবেদন বাতিল করা হয়েছে`);
+      }
+    },
+    [boothQueue, appendAudit, showFeedback]
+  );
+
+  const handleRevokeQr = useCallback(
+    (qrId) => {
+      const target = qrRegistry.find((q) => q.id === qrId);
+      if (!target) return;
+
+      setQrRegistry((prev) =>
+        prev.map((q) =>
+          q.id === qrId
+            ? { ...q, status: 'রিভোকড', note: 'অ্যাডমিন কর্তৃক তাৎক্ষণিক বাতিলকৃত (অবৈধ/ক্লোন সুরক্ষা)' }
+            : q
+        )
+      );
+      appendAudit(
+        'QR প্লেট রিভোক',
+        `প্লেট ${target.plate} (${target.puller})-এর QR টোকেন ক্লোন/নিরাপত্তা কারণে তাৎক্ষণিক বাতিল করা হয়েছে।`
+      );
+      showFeedback(`${target.plate} QR প্লেট তাৎক্ষণিক রিভোক করা হয়েছে`);
+    },
+    [qrRegistry, appendAudit, showFeedback]
+  );
+
+  const handleReissueQr = useCallback(
+    (qrId) => {
+      if (qrId) {
+        const target = qrRegistry.find((q) => q.id === qrId);
+        if (!target) return;
+        const freshPlate = `${target.plate.split('-')[0]}-${Math.floor(15000 + Math.random() * 70000)}`;
+        setQrRegistry((prev) =>
+          prev.map((q) =>
+            q.id === qrId
+              ? {
+                  ...q,
+                  plate: freshPlate,
+                  status: 'সক্রিয়',
+                  scans30d: 0,
+                  note: `পুরনো প্লেট বাতিল করে নতুন টোকেন (${freshPlate}) ইস্যুকৃত`,
+                }
+              : q
+          )
+        );
+        appendAudit(
+          'নতুন QR প্লেট ইস্যু',
+          `${target.puller}-এর জন্য নতুন ক্রিপ্টো-টোকেন QR প্লেট ${freshPlate} ইস্যু করা হয়েছে।`
+        );
+        showFeedback(`নতুন QR প্লেট ${freshPlate} ইস্যু হয়েছে ✓`);
+      } else {
+        const defaultZone = scopedZones[0] || zones[0];
+        const freshPlate = `${defaultZone.corp}-${Math.floor(15000 + Math.random() * 70000)}`;
+        setQrRegistry((prev) => [
+          {
+            id: `qr-${Date.now()}`,
+            plate: freshPlate,
+            plateColor: defaultZone.plateColor,
+            zoneId: defaultZone.id,
+            puller: 'নতুন বুথ বরাদ্দকৃত চালক',
+            garage: 'মায়ের দোয়া গ্যারেজ',
+            status: 'সক্রিয়',
+            scans30d: 0,
+            note: 'কমান্ড ডেস্ক থেকে নতুন টেম্পার-প্রুফ QR প্লেট ইস্যুকৃত',
+          },
+          ...prev,
+        ]);
+        appendAudit(
+          'নতুন QR প্লেট ইস্যু',
+          `${defaultZone.code}-এ নতুন টেম্পার-প্রুফ QR প্লেট ${freshPlate} রেজিস্ট্রিতে যুক্ত হয়েছে।`
+        );
+        showFeedback(`নতুন প্লেট ${freshPlate} সফলভাবে ইস্যু হয়েছে ✓`);
+      }
+    },
+    [qrRegistry, scopedZones, zones, appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 5 Actions — Fare Rules, Challan Settle, Payments & Garages  */
+  /* ---------------------------------------------------------------- */
+  const handleUpdateFareRules = useCallback(
+    ({ baseFare, perKmRate }) => {
+      setFareRules((prev) => ({
+        ...prev,
+        baseFare,
+        perKmRate,
+        lastUpdatedBy: `${role.officer} (${role.shortBadge})`,
+        lastUpdatedAt: `এইমাত্র (${nowBnTime()})`,
+      }));
+      appendAudit(
+        'সরকারি ভাড়া আপডেট',
+        `সরকারি ভাড়ার হার হালনাগাদ: বেস ভাড়া ৳${toBn(baseFare)}, প্রতি কিমি ৳${toBn(perKmRate)} (ওয়েব-QR ও ১৬২৪৭-এ সিঙ্কড)।`
+      );
+      showFeedback(`নতুন ভাড়া (বেস ৳${toBn(baseFare)} + ৳${toBn(perKmRate)}/কিমি) পাবলিশ হয়েছে ✓`);
+    },
+    [role, appendAudit, showFeedback]
+  );
+
+  const handleSettleChallan = useCallback(
+    (challanId) => {
+      const target = challans.find((c) => c.id === challanId);
+      if (!target || target.paid) return;
+
+      const rcpId = `RCP-${Math.floor(885000 + Math.random() * 9000)}`;
+      setChallans((prev) =>
+        prev.map((c) =>
+          c.id === challanId ? { ...c, paid: true, method: 'বিকাশ / বুথ রসিদ' } : c
+        )
+      );
+      setPaymentReceipts((prev) => [
+        {
+          id: rcpId,
+          plate: target.plate,
+          purpose: `ই-চালান (${challanId})`,
+          channel: 'বিকাশ',
+          amount: target.amount,
+          time: nowBnTime(),
+        },
+        ...prev,
+      ]);
+      appendAudit(
+        'ই-চালান পরিশোধ',
+        `চালান ${challanId} (${target.plate}, ৳${toBn(target.amount)}) পরিশোধিত; রসিদ ${rcpId} তৈরি ও নবায়ন ব্লক প্রত্যাহার হয়েছে।`
+      );
+      showFeedback(`${challanId} পরিশোধিত ও নবায়ন ব্লক খুলে দেওয়া হয়েছে ✓`);
+    },
+    [challans, appendAudit, showFeedback]
+  );
+
+  const handleReconcilePayments = useCallback(() => {
+    appendAudit(
+      'পেমেন্ট রিকনসিলিয়েশন',
+      'বিকাশ, নগদ, বাংলা কিউআর ও নগদ ক্যাশ বুথ লেজারের দৈনিক রসিদ ১০০% রিকনসাইল সম্পন্ন হয়েছে।'
+    );
+    showFeedback('দৈনিক মোবাইল ও নগদ ক্যাশ লেজার রিকনসাইলড ✓');
+  }, [appendAudit, showFeedback]);
+
+  const handleToggleGaragePermit = useCallback(
+    (garageId) => {
+      const target = garages.find((g) => g.id === garageId);
+      if (!target) return;
+      const nextSuspended = !target.permitSuspended;
+
+      setGarages((prev) =>
+        prev.map((g) =>
+          g.id === garageId ? { ...g, permitSuspended: nextSuspended } : g
+        )
+      );
+      appendAudit(
+        'গ্যারেজ পারমিট নিয়ন্ত্রণ',
+        nextSuspended
+          ? `"${target.name}"-এর নতুন রিকশা পারমিট রিপিট-ভায়োলেশনের কারণে স্থগিত করা হয়েছে।`
+          : `"${target.name}"-এর নতুন রিকশা পারমিট শর্তসাপেক্ষে পুনর্বহাল করা হয়েছে।`
+      );
+      showFeedback(
+        nextSuspended
+          ? `${target.name}: নতুন পারমিট স্থগিত করা হয়েছে`
+          : `${target.name}: পারমিট পুনর্বহাল করা হয়েছে ✓`
+      );
+    },
+    [garages, appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Tab 6 Actions — 16247 Button-Phone SMS Reply & Voice Pack Sync  */
+  /* ---------------------------------------------------------------- */
+  const handleReplySmsTicket = useCallback(
+    (ticketId, label, replyText) => {
+      const target = smsTickets.find((t) => t.id === ticketId);
+      if (!target || target.replied) return;
+
+      setSmsTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId ? { ...t, replied: true, replyText } : t
+        )
+      );
+      appendAudit(
+        '১৬২৪৭ বাটন ফোন SMS',
+        `টিকেট ${ticketId} (${target.phone})-এ "${label}" টেমপ্লেট উত্তর পাঠানো হয়েছে।`
+      );
+      showFeedback(`১৬২৪৭ SMS উত্তর পাঠানো হয়েছে (${target.phone})`);
+    },
+    [smsTickets, appendAudit, showFeedback]
+  );
+
+  const handleSyncVoicePack = useCallback(() => {
+    appendAudit(
+      'বাংলা ভয়েস প্যাক',
+      'বাংলা ভয়েস প্রম্পট প্যাক v2.4 (৪৮টি অডিও ক্লিপ) ১৬২৪৭ IVR ও চালক অ্যাপে ব্রডকাস্ট সম্পন্ন।'
+    );
+    showFeedback('বাংলা ভয়েস প্রম্পট প্যাক v2.4 সিঙ্ক সম্পন্ন ✓');
+  }, [appendAudit, showFeedback]);
+
+  const contextValue = useMemo(
+    () => ({
+      role,
+      roleId,
+      setRoleId: handleRoleSwitch,
+      scopedZones,
+      summary,
+      activeTab,
+      setActiveTab,
+    }),
+    [role, roleId, handleRoleSwitch, scopedZones, summary, activeTab]
+  );
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <AdminRbacContext.Provider value={contextValue}>
+        <div
+          className="relative min-h-screen bg-[#FBF7EE] pb-8 text-[#0F172A] antialiased selection:bg-amber-200/70"
+          style={{ fontFamily: "'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif" }}
+        >
+          <style>{`
+            .font-en { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+          `}</style>
+
+          {/* Ultra-subtle 3.6% Dhaka Rickshaw-Art Alpona Backdrop */}
+          <AlponaCanvasPattern />
+
+          {/* Sticky Floating Hybrid Top-Bar + Contextual Scope/Shift/SOS Strip */}
+          <div className="relative z-40 pt-3">
+            <AdminTopBar
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              role={role}
+              onSelectRole={handleRoleSwitch}
+              summary={summary}
+              onOpenDriverApp={onEnterAdmin}
+            />
+          </div>
+
+          {/* Full-Width Operational Workspace Shell */}
+          <main className="relative z-10 mx-auto mt-3.5 w-full max-w-[1440px] px-3 sm:px-5">
+            <AnimatePresence mode="wait">
+              <AdminTabPanels
+                key={`${activeTab}-${role.id}`}
+                activeTab={activeTab}
+                role={role}
+                zones={zones}
+                scopedZones={scopedZones}
+                mapPins={INITIAL_MAP_PINS}
+                goldPullers={goldPullers}
+                officers={officers}
+                alerts={alerts}
+                scopedAlerts={scopedAlerts}
+                hotspots={TRAFFIC_HOTSPOTS}
+                sosHistory={sosHistory}
+                complaints={complaints}
+                ratingAppeals={ratingAppeals}
+                boothQueue={boothQueue}
+                qrRegistry={qrRegistry}
+                fareRules={fareRules}
+                challans={challans}
+                paymentReceipts={paymentReceipts}
+                garages={garages}
+                smsTickets={smsTickets}
+                auditLogs={auditLogs}
+                onClaimAlert={handleClaimAlert}
+                onDispatchSosAlert={handleDispatchSosAlert}
+                onCallSosAlert={handleCallSosAlert}
+                onToggleWatchSosAlert={handleToggleWatchSosAlert}
+                onWarnSmsAlert={handleWarnSmsAlert}
+                onIssueChallanAlert={handleIssueChallanAlert}
+                onSimulateAlert={handleSimulateAlert}
+                onReassignOfficer={handleReassignOfficer}
+                onToggleGoldPass={handleToggleGoldPass}
+                onDispatchSos={handleDispatchSosAlert}
+                onResolveSos={handleResolveSos}
+                onUpdateComplaintStatus={handleUpdateComplaintStatus}
+                onDecideRatingAppeal={handleDecideRatingAppeal}
+                onBoothVerify={handleBoothVerify}
+                onFinalDecision={handleFinalRegistrationDecision}
+                onRevokeQr={handleRevokeQr}
+                onReissueQr={handleReissueQr}
+                onUpdateFareRules={handleUpdateFareRules}
+                onSettleChallan={handleSettleChallan}
+                onReconcilePayments={handleReconcilePayments}
+                onToggleGaragePermit={handleToggleGaragePermit}
+                onReplySmsTicket={handleReplySmsTicket}
+                onSyncVoicePack={handleSyncVoicePack}
+              />
+            </AnimatePresence>
+          </main>
+
+          {/* Subtle Bengali Attribution Footer */}
+          <footer className="relative z-10 mx-auto mt-8 max-w-[1440px] border-t border-[#E8DEC8] bg-[#FBF7EE]/80 px-4 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-normal text-[#64748B]">
+              <span>© ২০২৬ চাকা • টিম ৪ গিগাবাইট</span>
+              <a
+                href="https://github.com/miraz-ai"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-normal text-[#64748B] underline-offset-2 transition-colors hover:text-[#0F172A] hover:underline"
+              >
+                আর্কিটেকচার ও ইন্টারফেস · মিরাজ
+              </a>
+            </div>
+          </footer>
+
+          {/* Subtle Action & RBAC Feedback Toast */}
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                transition={{ duration: 0.2 }}
+                className="fixed bottom-5 right-5 z-50 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-[#E8DEC8] bg-[#FFFCF5] px-4 py-2 text-[12.5px] font-bold text-[#0F172A] shadow-[0_12px_30px_-10px_rgba(15,23,42,0.24)]"
+              >
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-[#059669]">
+                  <Check className="h-3 w-3" strokeWidth={3} />
+                </span>
+                <span className="truncate">{toast}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </AdminRbacContext.Provider>
+    </MotionConfig>
+  );
+}

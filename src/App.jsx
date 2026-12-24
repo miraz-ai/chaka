@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, useId } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, useId } from 'react';
 import { createRoot } from 'react-dom/client';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import AdminLanding from './pages/AdminLanding';
+import ChakaLanding from './pages/ChakaLanding';
+import PassengerApp from './pages/PassengerApp';
 import {
   Fingerprint,
   PhoneCall,
@@ -12,7 +15,6 @@ import {
   Mic,
   QrCode,
   Receipt,
-  Wallet,
   ShieldCheck,
   AlertTriangle,
   Check,
@@ -20,7 +22,6 @@ import {
   ArrowLeft,
   ArrowRight,
   X,
-  Briefcase,
   MessageSquare,
   Sun,
   Type,
@@ -28,7 +29,6 @@ import {
   RotateCcw,
   Eye,
   EyeOff,
-  Star,
   ChevronUp,
   ChevronDown,
   Trash2,
@@ -1319,7 +1319,6 @@ export default function App() {
   const [jamaPaid, setJamaPaid] = useState(false);
   const [jamaPaying, setJamaPaying] = useState(false);
   const [jamaMethod, setJamaMethod] = useState('বিকাশ');
-  const [jamaConfirmOpen, setJamaConfirmOpen] = useState(false);
   const [jamaReceiptMeta, setJamaReceiptMeta] = useState(null);
   const lastNonKhataTabRef = useRef('zone');
 
@@ -1698,30 +1697,6 @@ export default function App() {
     }, 1500);
   };
 
-  const handlePayJama = () => {
-    if (jamaPaying) return;
-    haptic(35);
-    setJamaPaying(true);
-    setJamaConfirmOpen(false);
-    const rcpId = `RCP-${String(Date.now()).slice(-6)}`;
-    const paidTime = nowTimeStr();
-    setTimeout(() => {
-      setJamaReceiptMeta({ id: rcpId, time: paidTime, method: jamaMethod });
-      setJamaPaid(true);
-      setJamaPaying(false);
-      setKhata((prev) => [{ id: `j-${Date.now()}`, type: 'expense', title: `গ্যারেজ জমা (${jamaMethod})`, amount: 500, time: 'এইমাত্র' }, ...prev]);
-      recordLog(`দৈনিক জমা ৫০০৳ পরিশোধ (${jamaMethod} • ${rcpId})`);
-      pushSms(
-        `গ্যারেজ জমা রসিদ (${rcpId})`,
-        `মায়ের দোয়া গ্যারেজে আজকের স্থির জমা ৫০০৳ (${jamaMethod}) পরিশোধ হয়েছে।`,
-        'emerald'
-      );
-      showToast('৫০০৳ জমা পরিশোধ ও ডিজিটাল রসিদ তৈরি হয়েছে ✓');
-      speakBn('৫০০ টাকা গ্যারেজ জমা পরিশোধ হয়েছে এবং ডিজিটাল রসিদ তৈরি হয়েছে।');
-      setReceipt('jama');
-    }, 420);
-  };
-
   const handleLostFound = () => {
     haptic(35);
     setLostFound(true);
@@ -1739,19 +1714,6 @@ export default function App() {
       chips: [DRIVER.lostId, DRIVER.garageName, '১৬২৪৭ SMS ✓'],
       ctaLabel: 'ঠিক আছে ✓',
     });
-  };
-
-  const handleRenewPermit = (method = 'বিকাশ') => {
-    haptic(35);
-    setPermitRenewed(true);
-    recordLog(`পারমিট নবায়ন সম্পন্ন (${method})`);
-    pushSms(
-      'জোন পারমিট নবায়ন সফল (DNCC-14820)',
-      `৫০০৳ (${method}) পরিশোধে সবুজ জোন (ZONE-A) পারমিট ১৫ জানু ২০২৮ পর্যন্ত নবায়ন হয়েছে।`,
-      'emerald'
-    );
-    showToast('পারমিট ১৫ জানু ২০২৮ পর্যন্ত নবায়ন হয়েছে ✓');
-    speakBn('আপনার সবুজ জোন পারমিট ২০২৮ সাল পর্যন্ত নবায়ন সম্পন্ন হয়েছে।');
   };
 
   const addKhataItem = (type, title, amount) => {
@@ -1810,7 +1772,6 @@ export default function App() {
     setComplaintDetail(null);
     setJamaPaid(false);
     setJamaPaying(false);
-    setJamaConfirmOpen(false);
     setJamaReceiptMeta(null);
     setLostFound(false);
     setPermitRenewed(false);
@@ -1883,8 +1844,6 @@ export default function App() {
     ? 'border-2 border-slate-500 shadow-sm'
     : 'shadow-[0_10px_28px_-10px_rgba(15,33,55,0.11),0_2px_6px_rgba(15,33,55,0.04)] ring-1 ring-slate-900/[0.04]';
   const mutedCls = sunlightMode ? 'text-[#0F2137]' : 'text-[#475569]';
-  const h1Cls = largeText ? 'text-[20px]' : 'text-[17.5px]';
-  const subCls = largeText ? 'text-[12.5px]' : 'text-[11px]';
 
   const receiptData = (() => {
     if (receipt === 'challan')
@@ -1959,6 +1918,24 @@ export default function App() {
       : zonePos === 'grace'
       ? '#F5A623'
       : '#E62E2D';
+
+  if (window.location.pathname.startsWith('/passenger')) {
+    return <PassengerApp />;
+  }
+
+  if (window.location.pathname.startsWith('/landing')) {
+    return <ChakaLanding />;
+  }
+
+  if (window.location.pathname.startsWith('/admin')) {
+    return (
+      <AdminLanding
+        onEnterAdmin={() => {
+          window.location.href = '/';
+        }}
+      />
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
