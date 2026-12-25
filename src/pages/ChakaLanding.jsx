@@ -10,6 +10,13 @@ import {
   SmsBand,
 } from '../components/landing/Sections';
 
+const LANDING_NAV_LINKS = [
+  { id: 'verify', label: 'QR যাচাই' },
+  { id: 'how', label: 'ভাড়া ও জোন' },
+  { id: 'audience', label: 'অভিযোগ সেল' },
+  { id: 'garage', label: 'গ্যারেজ ও চালক', href: '/admin/login' },
+];
+
 /**
  * চাকা (Chaka) — 100% Public Landing Page (`/landing`) for Passengers & Pullers.
  * Strictly follows the 6-part Figma structure with zero Admin / RBAC UI.
@@ -63,7 +70,12 @@ export default function ChakaLanding() {
           html { scroll-behavior: smooth; }
           .font-en { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         `}</style>
-        <Navbar onNavigate={navigate} onPrimaryAction={scanFromAnywhere} />
+        <Navbar
+          onNavigate={navigate}
+          onPrimaryAction={scanFromAnywhere}
+          loginHref="/admin/login"
+          links={LANDING_NAV_LINKS}
+        />
         <main>
           <Hero onCamera={startScan} scanState={scanState} />
           <HowItWorks />

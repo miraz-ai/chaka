@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import AdminLanding from './pages/AdminLanding';
+import AdminLogin from './pages/AdminLogin';
 import ChakaLanding from './pages/ChakaLanding';
 import PassengerApp from './pages/PassengerApp';
 import {
@@ -1925,6 +1926,10 @@ export default function App() {
 
   if (window.location.pathname.startsWith('/landing')) {
     return <ChakaLanding />;
+  }
+
+  if (window.location.pathname.startsWith('/admin/login')) {
+    return <AdminLogin />;
   }
 
   if (window.location.pathname.startsWith('/admin')) {
