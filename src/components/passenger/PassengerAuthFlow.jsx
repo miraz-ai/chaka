@@ -179,7 +179,7 @@ export default function PassengerAuthFlow({
       {/* SCREEN 01: PASSENGER LOGIN                                          */}
       {/* =================================================================== */}
       {screen === 'login' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5 flex flex-col justify-between gap-3">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-10 flex flex-col justify-between gap-3">
           <div className="rounded-3xl bg-white p-4 shadow-[0_8px_28px_-10px_rgba(15,33,55,0.09)] ring-1 ring-slate-900/[0.05] space-y-3.5">
             {/* Brand Emblem + Animated Wheel-to-Wordmark */}
             <div className="flex flex-col items-center text-center pt-1">
@@ -369,7 +369,7 @@ export default function PassengerAuthFlow({
       {/* SCREEN 02: OTP LOGIN VERIFY                                         */}
       {/* =================================================================== */}
       {screen === 'otp-login' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5 flex flex-col justify-between gap-3">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-10 flex flex-col justify-between gap-3">
           <div className="rounded-3xl bg-white p-4 shadow-[0_8px_28px_-10px_rgba(15,33,55,0.09)] ring-1 ring-slate-900/[0.05] space-y-4">
             <div className="rounded-2xl bg-[#E6F7EE] p-3.5 flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#009E5C] text-white flex items-center justify-center shrink-0">
@@ -459,7 +459,7 @@ export default function PassengerAuthFlow({
       {/* SCREEN 03: FORGOT PIN RESET                                         */}
       {/* =================================================================== */}
       {screen === 'forgot-pin' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5 flex flex-col justify-between gap-3">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-10 flex flex-col justify-between gap-3">
           <div className="rounded-3xl bg-white p-4 shadow-[0_8px_28px_-10px_rgba(15,33,55,0.09)] ring-1 ring-slate-900/[0.05] space-y-3.5">
             <div className="rounded-2xl bg-[#FEF9EC] p-3 flex items-center justify-between">
               <div>
@@ -590,7 +590,7 @@ export default function PassengerAuthFlow({
       {/* SCREEN 05: PASSENGER REGISTRATION + NID                             */}
       {/* =================================================================== */}
       {screen === 'register' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-10">
           <div className="rounded-3xl bg-white p-4 shadow-[0_8px_28px_-10px_rgba(15,33,55,0.09)] ring-1 ring-slate-900/[0.05] space-y-3">
             <div>
               <label className="block text-[12px] font-bold text-[#0F2137] mb-1">পূর্ণ নাম</label>
@@ -779,7 +779,7 @@ export default function PassengerAuthFlow({
       {/* SCREEN 30: GUEST QR & 6-CHAR CODE VERIFY WITHOUT LOGIN              */}
       {/* =================================================================== */}
       {screen === 'guest-qr' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5 space-y-3">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-10 space-y-3">
           {/* QR Viewfinder + Instant Code Verify */}
           <div className="rounded-3xl bg-white p-4 shadow-[0_8px_28px_-10px_rgba(15,33,55,0.09)] ring-1 ring-slate-900/[0.05] space-y-3">
             <div className="flex items-center justify-between">

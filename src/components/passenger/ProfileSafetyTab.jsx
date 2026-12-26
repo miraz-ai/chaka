@@ -73,7 +73,7 @@ export default function ProfileSafetyTab({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-6 space-y-3">
+    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 space-y-3">
       {/* Guest Notice if browsing as Guest */}
       {isGuest && (
         <div className="rounded-3xl bg-[#FEF9EC] ring-1 ring-[#F5A623]/45 p-4 flex items-center justify-between gap-3">

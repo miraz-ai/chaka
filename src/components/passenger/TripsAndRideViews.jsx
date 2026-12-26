@@ -91,7 +91,7 @@ export default function TripsAndRideViews({
   // =========================================================================
   if (subView === 'live-ride') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col gap-2.5">
         {/* Dominant Real Interactive OpenStreetMap Leaflet Map (`flex-1 min-h-[300px]`) */}
         <div className="relative flex-1 min-h-[300px] rounded-3xl bg-white p-2 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col">
           <PassengerLiveMap
@@ -190,7 +190,7 @@ export default function TripsAndRideViews({
   // =========================================================================
   if (subView === 'path-finder') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col gap-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col gap-2.5">
         <div className="relative flex-1 min-h-[220px] rounded-3xl bg-white p-2 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col">
           <PassengerLiveMap
             mode="path-finder"
@@ -257,7 +257,7 @@ export default function TripsAndRideViews({
   if (subView === 'whatsapp-share') {
     const shareUrl = `https://chaka.bd/live/${V4_DRIVER.code}`;
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col">
         <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3.5">
           <div className="space-y-3">
             <div className="rounded-2xl bg-[#E6F7EE] p-3 flex items-center justify-between gap-2">
@@ -349,7 +349,7 @@ export default function TripsAndRideViews({
       `আমি চাকা যাচাইকৃত রিকশায় (${V4_DRIVER.plate} / ${V4_DRIVER.code}, চালক: ${V4_DRIVER.name}) ${selectedRoute.shortLabel} যাচ্ছি। লাইভ লোকেশন: https://chaka.bd/live/${V4_DRIVER.code}`
     );
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col justify-between gap-3">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col justify-between gap-3">
         <div className="flex-1 rounded-3xl bg-[#ECE5DD] p-3.5 shadow-inner flex flex-col justify-between gap-2.5">
           <div className="space-y-2.5">
             <div className="rounded-2xl bg-white px-3 py-2 flex items-center justify-between">
@@ -422,7 +422,7 @@ export default function TripsAndRideViews({
   // =========================================================================
   if (subView === 'payment') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col">
         <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3.5">
           <div className="space-y-3.5">
             {/* Compact Completed Trip Context Strip */}
@@ -631,7 +631,7 @@ export default function TripsAndRideViews({
         : `${toBn(stars)}.০ ★ — নিরাপদ ও সন্তোষজনক যাত্রা`;
 
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col">
         <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3.5 text-center">
           <div className="space-y-4">
             {/* Driver & Trip Summary Header */}
@@ -783,7 +783,7 @@ export default function TripsAndRideViews({
   // SCREENS 08 & 10: TRIPS LIST (`১৪টি -> ১৫টি`) & IDLE / ACTIVE SAFE RIDE
   // =========================================================================
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-5 space-y-3">
+    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 space-y-3">
       {/* Active or Idle Safe Ride Card */}
       {liveRideActive ? (
         <div className="rounded-3xl bg-[#E6F7EE] ring-1 ring-[#009E5C]/35 p-4 space-y-2.5">

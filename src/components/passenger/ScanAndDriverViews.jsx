@@ -60,7 +60,7 @@ export default function ScanAndDriverViews({
   // =========================================================================
   if (subView === 'driver-profile') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col">
         <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3.5">
           <div className="space-y-3.5">
           <div className="flex items-center justify-between">
@@ -161,7 +161,7 @@ export default function ScanAndDriverViews({
   // =========================================================================
   if (subView === 'code') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col justify-between gap-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col justify-between gap-2.5">
         <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3.5">
           <div className="space-y-3.5">
           {/* Mode Switcher */}
@@ -281,7 +281,7 @@ export default function ScanAndDriverViews({
   // SCREEN 12: QR SCANNER VIEWFINDER (Full-Height Balanced)
   // =========================================================================
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-3.5 flex flex-col justify-between gap-2.5">
+    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 flex flex-col justify-between gap-2.5">
       <div className="flex-1 rounded-3xl bg-white p-4 shadow-[0_8px_26px_-10px_rgba(15,33,55,0.1)] ring-1 ring-slate-900/[0.05] flex flex-col justify-between gap-3 text-center">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F7EE] text-[#00824B] text-[11.5px] font-bold">

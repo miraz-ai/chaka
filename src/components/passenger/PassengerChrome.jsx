@@ -395,7 +395,7 @@ export function AnimatedSuccessScreen({
   footerHint,
 }) {
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-5 flex flex-col justify-between items-center text-center">
+    <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-24 flex flex-col justify-between items-center text-center">
       <div className="w-full flex flex-col items-center pt-1">
         {/* 108px Animated Checkmark Badge with Pulse Rings & 4 Sparkles */}
         <div className="relative w-[104px] h-[104px] flex items-center justify-center mx-auto mb-2.5 shrink-0">
@@ -575,7 +575,7 @@ export function PassengerBottomNav({
   ];
 
   return (
-    <nav className="w-full bg-white/95 backdrop-blur-md shadow-[0_-10px_28px_-10px_rgba(15,33,55,0.12)] ring-1 ring-slate-900/[0.05] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2.5 shrink-0 z-30">
+    <nav className="fixed bottom-0 inset-x-0 sm:max-w-[430px] sm:mx-auto w-full bg-white/95 backdrop-blur-md shadow-[0_-10px_28px_-10px_rgba(15,33,55,0.12)] ring-1 ring-slate-900/[0.05] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2.5 shrink-0 z-30">
       <div className="grid grid-cols-4 gap-1">
         {tabs.map((tab) => {
           const TIcon = tab.icon;

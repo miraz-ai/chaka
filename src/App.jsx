@@ -542,7 +542,7 @@ const ReceiptModal = ({ data, onClose, onCopy }) => {
   };
 
   return (
-    <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={onClose}>
+    <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={onClose}>
       <div
         className="anim-fade-up relative w-full max-h-[88%] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -929,7 +929,7 @@ const UnifiedPaymentSheet = ({ request, initialMethod, onClose, onConfirm }) => 
   };
 
   return (
-    <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={onClose}>
+    <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={onClose}>
       <div
         className="anim-fade-up relative w-full max-h-[92%] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -1142,7 +1142,7 @@ const SuccessOverlay = ({ data, onClose, onReceipt, onCopy }) => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-0 z-50 bg-[#0F2137]/55 backdrop-blur-[3px] flex items-center justify-center p-4"
+      className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/55 backdrop-blur-[3px] flex items-center justify-center p-4"
       onClick={onClose}
     >
       <motion.div
@@ -1950,28 +1950,32 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="min-h-screen w-full bg-[#E2E8F0] font-bn text-[#0F2137] flex items-center justify-center sm:p-6">
+    <div className="min-h-[100dvh] w-full bg-[#EFE9DC] font-bn text-[#0F2137]">
       <GlobalStyles />
 
-      {/* Mobile-First Full-Screen (100dvh) / Centered 390×844 Desktop Phone */}
-      <div className="w-full sm:w-[390px] h-[100dvh] sm:h-[844px] bg-[#FBF7F0] sm:rounded-[34px] sm:shadow-[0_24px_60px_-15px_rgba(15,33,55,0.22)] sm:ring-1 sm:ring-slate-900/10 overflow-hidden flex flex-col relative">
+      {/* Unified Mobile-First App Shell: full-bleed on mobile (<640px), centered 430px on desktop */}
+      <div className="relative w-full min-h-[100dvh] mx-0 rounded-none border-0 shadow-none sm:max-w-[430px] sm:mx-auto sm:min-h-[100dvh] sm:border-x sm:border-[#E8DEC8] sm:shadow-2xl bg-[#FBF7F0] flex flex-col overflow-x-hidden">
         {/* Floating Bangla Voice Subtitle Banner */}
         {voiceCaption && (
-          <div className="anim-fade-up absolute top-[12px] left-3 right-3 z-50 rounded-2xl bg-[#FFFBEB] border-2 border-[#F5A623] px-3.5 py-2.5 shadow-xl flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-[2px] h-4 shrink-0">
-              <span className="w-[2.5px] h-full rounded-full bg-[#F5A623] anim-w1" />
-              <span className="w-[2.5px] h-full rounded-full bg-[#E62E2D] anim-w2" />
-              <span className="w-[2.5px] h-full rounded-full bg-[#009E5C] anim-w3" />
-            </span>
-            <p className="text-[12px] font-bold text-[#0F2137] leading-snug">{voiceCaption}</p>
+          <div className="anim-fade-up fixed top-3 inset-x-0 sm:max-w-[430px] sm:mx-auto px-3 z-50 pointer-events-none">
+            <div className="rounded-2xl bg-[#FFFBEB] border-2 border-[#F5A623] px-3.5 py-2.5 shadow-xl flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-[2px] h-4 shrink-0">
+                <span className="w-[2.5px] h-full rounded-full bg-[#F5A623] anim-w1" />
+                <span className="w-[2.5px] h-full rounded-full bg-[#E62E2D] anim-w2" />
+                <span className="w-[2.5px] h-full rounded-full bg-[#009E5C] anim-w3" />
+              </span>
+              <p className="text-[12px] font-bold text-[#0F2137] leading-snug">{voiceCaption}</p>
+            </div>
           </div>
         )}
 
         {/* Toast Banner */}
         {toast && (
-          <div className="anim-fade-up absolute top-[66px] left-4 right-4 z-50 rounded-2xl bg-[#0F2137] text-white px-4 py-2.5 shadow-xl flex items-center gap-2 text-[12px] font-bold">
-            <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
-            <span>{toast}</span>
+          <div className="anim-fade-up fixed top-20 inset-x-0 sm:max-w-[430px] sm:mx-auto px-4 z-50 pointer-events-none">
+            <div className="rounded-2xl bg-[#0F2137] text-white px-4 py-2.5 shadow-xl flex items-center gap-2 text-[12px] font-bold">
+              <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+              <span>{toast}</span>
+            </div>
           </div>
         )}
 
@@ -1979,8 +1983,8 @@ export default function App() {
         {/* 1. PASSWORDLESS LOW-LITERACY LOGIN (ROLE-LOCKED TO DRIVER)        */}
         {/* ================================================================= */}
         {authScreen === 'login' && (
-          <div className="anim-fade-up relative flex-1 bg-[#FBF7F0] flex flex-col overflow-hidden p-2.5">
-            <div className="relative flex-1 bg-white rounded-[28px] shadow-[0_14px_34px_-14px_rgba(15,33,55,0.12)] ring-1 ring-slate-900/[0.04] flex flex-col overflow-hidden">
+          <div className="anim-fade-up relative flex-1 bg-[#FBF7F0] flex flex-col overflow-hidden p-0 sm:p-2.5">
+            <div className="relative flex-1 bg-white rounded-none sm:rounded-[28px] shadow-none sm:shadow-[0_14px_34px_-14px_rgba(15,33,55,0.12)] ring-0 sm:ring-1 sm:ring-slate-900/[0.04] flex flex-col overflow-hidden">
               <RickshawCornerFlourish position="top-left" size={38} opacity={0.16} />
               <RickshawCornerFlourish position="top-right" size={38} opacity={0.16} />
               <div className="relative z-10 flex-1 flex flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto no-scrollbar">
@@ -2483,7 +2487,7 @@ export default function App() {
                   {/* TOP MAP SECTION (Uber-style map height, shrinks smoothly when sheet expands) */}
                   <div
                     className={`relative w-full overflow-hidden transition-all duration-300 shrink-0 ${
-                      sheetExpanded ? 'h-[28%]' : 'h-[45%]'
+                      sheetExpanded ? 'h-[28dvh]' : 'h-[44dvh]'
                     }`}
                   >
                     {/* Real Leaflet map: Mohammadpur–Dhanmondi zones + 5-min grace corridor */}
@@ -2551,7 +2555,7 @@ export default function App() {
                     </button>
 
                     {/* Sheet Scrollable Content */}
-                    <div className="px-4 pb-3 flex-1 overflow-y-auto no-scrollbar space-y-2.5">
+                    <div className="px-4 pb-24 flex-1 overflow-y-auto no-scrollbar space-y-2.5">
                       {/* Richer Trust / Zone Card: 92px Radial Ring + 3 Compact Breakdown Bars */}
                       <HeritageCard
                         folkTrim
@@ -2822,7 +2826,7 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="px-3.5 pt-1.5 pb-4 flex-1 overflow-y-auto no-scrollbar space-y-2.5">
+                  <div className="px-3.5 pt-1.5 pb-24 flex-1 overflow-y-auto no-scrollbar space-y-2.5">
                     {/* Sub-tab 1: e-Challan & Voice Appeal */}
                     {tasksSubTab === 'challan' && (
                       <>
@@ -3255,7 +3259,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="px-3.5 pt-2 pb-4 flex-1 overflow-y-auto no-scrollbar space-y-3.5">
+                  <div className="px-3.5 pt-2 pb-24 flex-1 overflow-y-auto no-scrollbar space-y-3.5">
                     {khataSubTab === 'agreement' ? (
                       <>
                         {/* Digital Rental Agreement (AGR-2026-142 tucked in modal) */}
@@ -3528,7 +3532,7 @@ export default function App() {
                     }
                   />
 
-                  <div className="px-3.5 pt-2 pb-4 flex-1 overflow-y-auto no-scrollbar space-y-4">
+                  <div className="px-3.5 pt-2 pb-24 flex-1 overflow-y-auto no-scrollbar space-y-4">
                     {/* Authentic Embossed Dhaka Tin Number Plate */}
                     <HeritageCard folkCorner={false} index={0} className="rounded-3xl bg-gradient-to-br from-[#00A368] via-[#008C58] to-[#006B42] border-[3px] border-[#004D2F] p-4 text-white relative overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_14px_28px_-10px_rgba(0,90,54,0.45)]">
                       <div
@@ -3734,7 +3738,7 @@ export default function App() {
             {/* ============================================================= */}
             {/* PERMANENT 4-TAB BOTTOM NAVIGATION BAR (ELEVATED SPRING NAV)   */}
             {/* ============================================================= */}
-            <nav className="w-full bg-white/95 backdrop-blur-md shadow-[0_-10px_28px_-10px_rgba(15,33,55,0.12)] ring-1 ring-slate-900/[0.04] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2.5 shrink-0 z-30">
+            <nav className="fixed bottom-0 inset-x-0 sm:max-w-[430px] sm:mx-auto w-full bg-white/95 backdrop-blur-md shadow-[0_-10px_28px_-10px_rgba(15,33,55,0.12)] ring-1 ring-slate-900/[0.04] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-2.5 shrink-0 z-30">
               <div className="grid grid-cols-4 gap-1">
                 {[
                   { id: 'zone', label: 'জোন', icon: MapPin },
@@ -3798,7 +3802,7 @@ export default function App() {
         {/* FULLSCREEN QR MODAL                                               */}
         {/* ================================================================= */}
         {fullscreenQr && (
-          <div className="absolute inset-0 z-50 bg-white flex flex-col items-center justify-between p-6 text-center anim-fade-up">
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-white flex flex-col items-center justify-between p-6 text-center anim-fade-up">
             <div className="w-full flex justify-between items-center pt-[env(safe-area-inset-top)]">
               <span className="px-3 py-1 rounded-full bg-[#E6F7EE] text-[#00824B] text-[12px] font-bold">
                 {DRIVER.zoneCode} • {DRIVER.zoneName}
@@ -3872,7 +3876,7 @@ export default function App() {
         {/* COMPACT TRUST SCORE BREAKDOWN MODAL                               */}
         {/* ================================================================= */}
         {trustModalOpen && (
-          <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setTrustModalOpen(false)}>
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setTrustModalOpen(false)}>
             <div
               className="anim-fade-up w-full bg-white rounded-3xl shadow-2xl p-4 space-y-3.5"
               onClick={(e) => e.stopPropagation()}
@@ -3956,7 +3960,7 @@ export default function App() {
         {/* COMPLAINT APPEAL SHEET                                            */}
         {/* ================================================================= */}
         {appealTarget && (
-          <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setAppealTarget(null)}>
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setAppealTarget(null)}>
             <div
               className="anim-fade-up w-full bg-white rounded-3xl shadow-2xl p-4 space-y-3.5"
               onClick={(e) => e.stopPropagation()}
@@ -4037,7 +4041,7 @@ export default function App() {
         {/* COMPLAINT DETAILS DRAWER (HIDES RAW TRX CODES FROM MAIN CARD)     */}
         {/* ================================================================= */}
         {complaintDetail && (
-          <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setComplaintDetail(null)}>
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setComplaintDetail(null)}>
             <div
               className="anim-fade-up w-full bg-white rounded-3xl shadow-2xl p-4 space-y-3"
               onClick={(e) => e.stopPropagation()}
@@ -4076,7 +4080,7 @@ export default function App() {
         {/* SMS DETAIL SHEET (SHOWS REFERENCE CODES ON TAP)                   */}
         {/* ================================================================= */}
         {selectedSms && (
-          <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setSelectedSms(null)}>
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3" onClick={() => setSelectedSms(null)}>
             <div
               className="anim-fade-up w-full bg-white rounded-3xl shadow-2xl p-4 space-y-3"
               onClick={(e) => e.stopPropagation()}
@@ -4117,7 +4121,7 @@ export default function App() {
         {/* SECRET 5-TAP FIELD OBSERVATION MODAL                              */}
         {/* ================================================================= */}
         {secretModalOpen && (
-          <div className="absolute inset-0 z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3">
+          <div className="fixed inset-0 sm:max-w-[430px] sm:mx-auto z-50 bg-[#0F2137]/50 backdrop-blur-[2px] flex items-end p-3">
             <div className="anim-fade-up w-full max-h-[88%] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
               <div className="px-4 py-3 bg-[#0F2137] text-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">

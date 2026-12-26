@@ -399,12 +399,12 @@ export default function PassengerApp() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="font-bn min-h-dvh w-full bg-[#EFE9DC] flex justify-center">
+      <div className="min-h-[100dvh] w-full bg-[#EFE9DC] font-bn text-[#0F2137]">
         <PassengerStyles />
 
-        {/* Centered 420px Mobile Viewport Frame matching Driver App */}
-        <div className="relative w-full max-w-[420px] min-h-dvh max-h-dvh bg-[#FBF7F0] shadow-2xl ring-1 ring-[#E8DEC8] flex flex-col overflow-hidden">
-          {/* Crisp Floating 3s Green Confirmation Toast */}
+        {/* Unified Mobile-First App Shell: full-bleed on mobile (<640px), centered 430px on desktop */}
+        <div className="relative w-full min-h-[100dvh] mx-0 rounded-none border-0 shadow-none sm:max-w-[430px] sm:mx-auto sm:min-h-[100dvh] sm:border-x sm:border-[#E8DEC8] sm:shadow-2xl bg-[#FBF7F0] flex flex-col overflow-x-hidden">
+          {/* Crisp Floating 3s Green Confirmation Toast (top-20 below top header card) */}
           <AnimatePresence>
             {toast && (
               <motion.div
@@ -413,7 +413,7 @@ export default function PassengerApp() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -14, scale: 0.96 }}
                 transition={{ duration: 0.22 }}
-                className="pointer-events-none absolute top-3 inset-x-4 z-50 flex justify-center"
+                className="pointer-events-none fixed top-20 inset-x-0 sm:max-w-[430px] sm:mx-auto px-4 z-50 flex justify-center"
               >
                 <div className="px-3.5 py-2 rounded-2xl bg-[#059669] text-white text-[12.5px] font-bold shadow-[0_12px_28px_rgba(5,150,105,0.32)] inline-flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />

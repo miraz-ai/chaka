@@ -124,7 +124,7 @@ export default function ComplaintsAndLostViews({
   const resolvedComplaints = complaints.filter((c) => c.id !== '#CHK-410');
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-5 space-y-3">
+    <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1.5 pb-24 space-y-3">
       {/* Top 2-Mode Switcher (`অভিযোগ দাখিল / স্ট্যাটাস` | `হারানো জিনিস উদ্ধার`) */}
       <div className="bg-white rounded-2xl p-1 shadow-2xs ring-1 ring-slate-900/[0.05] grid grid-cols-2 gap-1">
         <button
