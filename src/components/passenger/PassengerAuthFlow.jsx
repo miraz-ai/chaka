@@ -80,11 +80,11 @@ export default function PassengerAuthFlow({
       setRoleNotice('');
       return;
     }
-    setRoleNotice(
-      role === 'driver'
-        ? 'চালক অ্যাপে যেতে প্রধান পেজ (/) ব্যবহার করুন — এখন যাত্রী পোর্টালে আছেন।'
-        : 'গ্যারেজ পোর্টাল সিটি কর্পোরেশন পাইলটে সংযুক্ত — এখন যাত্রী পোর্টালে আছেন।'
-    );
+    if (role === 'driver') {
+      window.location.assign('/');
+      return;
+    }
+    setRoleNotice('গ্যারেজ পোর্টাল সিটি কর্পোরেশন পাইলটে সংযুক্ত — এখন যাত্রী পোর্টালে আছেন।');
   };
 
   const buildInitials = (fullName) => {
@@ -197,7 +197,7 @@ export default function PassengerAuthFlow({
               </p>
             </div>
 
-            {/* 3-Role Switcher (`যাত্রী ✓ | চালক | গ্যারেজ`) */}
+            {/* 3-Role Switcher (`যাত্রী ✓ | চালক (/) | গ্যারেজ`) */}
             <div className="w-full bg-[#F1F5F9] rounded-full p-1 grid grid-cols-3 gap-1">
               <button
                 type="button"
@@ -206,13 +206,13 @@ export default function PassengerAuthFlow({
               >
                 যাত্রী ✓
               </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('driver')}
-                className="py-1.5 rounded-full text-[#475569] hover:text-[#0F2137] text-[12.5px] font-semibold text-center cursor-pointer"
+              <a
+                href="/"
+                onClick={() => haptic(12)}
+                className="py-1.5 rounded-full text-[#475569] hover:text-[#0F2137] text-[12.5px] font-semibold text-center cursor-pointer flex items-center justify-center"
               >
                 চালক
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('garage')}

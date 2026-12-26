@@ -1584,11 +1584,15 @@ export default function App() {
     }, 520);
   };
 
-  // Role switcher: this portal is driver-only; other roles get a brief notice
+  // Role switcher: যাত্রী routes to /passenger; গ্যারেজ shows a brief notice
   const handleRoleTap = (role) => {
     if (role === 'driver') return;
     haptic(12);
-    showToast(role === 'passenger' ? 'যাত্রী অ্যাপ আলাদা — এখানে চালক হিসেবেই লগইন হবে' : 'গ্যারেজ পোর্টাল আলাদা — এখানে চালক হিসেবেই লগইন হবে');
+    if (role === 'passenger') {
+      window.location.assign('/passenger');
+      return;
+    }
+    showToast('গ্যারেজ পোর্টাল আলাদা — এখানে চালক হিসেবেই লগইন হবে');
   };
 
   const toggleLoginVoice = () => {
@@ -1920,23 +1924,25 @@ export default function App() {
       ? '#F5A623'
       : '#E62E2D';
 
-  if (window.location.pathname.startsWith('/passenger')) {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+
+  if (pathname === '/passenger' || pathname.startsWith('/passenger/')) {
     return <PassengerApp />;
   }
 
-  if (window.location.pathname.startsWith('/landing')) {
+  if (pathname === '/landing' || pathname.startsWith('/landing/')) {
     return <ChakaLanding />;
   }
 
-  if (window.location.pathname.startsWith('/admin/login')) {
+  if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) {
     return <AdminLogin />;
   }
 
-  if (window.location.pathname.startsWith('/admin')) {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return (
       <AdminLanding
         onEnterAdmin={() => {
-          window.location.href = '/';
+          window.location.assign('/');
         }}
       />
     );
@@ -1990,26 +1996,39 @@ export default function App() {
               <p className={`mt-1 text-[12.5px] ${mutedCls}`}>চালক পোর্টাল • মোবাইল নম্বর দিয়ে লগইন করুন</p>
             </div>
 
-            {/* Role switcher: যাত্রী | চালক ✓ | গ্যারেজ */}
+            {/* Role switcher: যাত্রী (/passenger) | চালক ✓ | গ্যারেজ */}
             <div className="mt-5 grid grid-cols-3 gap-1 p-1 rounded-full bg-[#F1F5F9]" role="tablist" aria-label="ভূমিকা">
               {[
-                { id: 'passenger', label: 'যাত্রী' },
+                { id: 'passenger', label: 'যাত্রী', href: '/passenger' },
                 { id: 'driver', label: 'চালক ✓' },
                 { id: 'garage', label: 'গ্যারেজ' },
-              ].map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={r.id === 'driver'}
-                  onClick={() => handleRoleTap(r.id)}
-                  className={`min-h-[40px] rounded-full text-[13px] font-bold transition cursor-pointer ${
-                    r.id === 'driver' ? 'bg-[#009E5C] text-white shadow-sm' : 'text-[#475569]'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
+              ].map((r) =>
+                r.href ? (
+                  <a
+                    key={r.id}
+                    href={r.href}
+                    role="tab"
+                    aria-selected={false}
+                    onClick={() => haptic(12)}
+                    className="min-h-[40px] rounded-full text-[13px] font-bold transition cursor-pointer text-[#475569] hover:text-[#0F2137] flex items-center justify-center"
+                  >
+                    {r.label}
+                  </a>
+                ) : (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={r.id === 'driver'}
+                    onClick={() => handleRoleTap(r.id)}
+                    className={`min-h-[40px] rounded-full text-[13px] font-bold transition cursor-pointer ${
+                      r.id === 'driver' ? 'bg-[#009E5C] text-white shadow-sm' : 'text-[#475569]'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                )
+              )}
             </div>
 
             {/* Phone */}
