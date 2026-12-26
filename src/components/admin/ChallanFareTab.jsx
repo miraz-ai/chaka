@@ -52,6 +52,7 @@ export default function ChallanFareTab({
   zones,
   fareRules,
   challans,
+  qrRegistry = [],
   paymentReceipts,
   garages,
   onUpdateFareRules,
@@ -84,6 +85,25 @@ export default function ChallanFareTab({
   const visibleGarages = useMemo(
     () => garages.filter((g) => isZoneInRoleScope(zoneMap[g.zoneId], role)),
     [garages, zoneMap, role]
+  );
+
+  const unpaidByPlate = useMemo(() => {
+    const m = {};
+    qrRegistry.forEach((q) => {
+      m[q.plate] = Number(q.unpaidChallans ?? 0);
+    });
+    return m;
+  }, [qrRegistry]);
+
+  const autoSuspendedPlates = useMemo(
+    () =>
+      qrRegistry.filter(
+        (q) =>
+          isZoneInRoleScope(zoneMap[q.zoneId], role) &&
+          q.status !== 'রিভোকড' &&
+          Number(q.unpaidChallans ?? 0) >= 3
+      ),
+    [qrRegistry, zoneMap, role]
   );
 
   const activeBase = isGovernance ? Number(baseDraft || 0) : fareRules.baseFare;
@@ -390,9 +410,55 @@ export default function ChallanFareTab({
             </h2>
           </div>
           <span className="rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-semibold text-[#475569]">
-            নীতি: ১ম বার শুধু সতর্ক SMS (৳০) • ২য়+ বার জোন ভঙ্গের জরিমানা ৳{toBn(fareRules.zoneViolationFine ?? 200)} • বকেয়া থাকলে নবায়ন ব্লকড
+            নীতি: ১ম বার শুধু সতর্ক SMS (৳০) • ২য়+ বার জোন ভঙ্গের জরিমানা ৳{toBn(fareRules.zoneViolationFine ?? 200)} • ৩+ বকেয়ায় QR প্লেট অটো-স্থগিত
           </span>
         </div>
+
+        {/* Auto-Suspended QR Plates Quick Clearance Strip (3+ Unpaid Challans) */}
+        {autoSuspendedPlates.length > 0 && (
+          <div className="mt-4 space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5">
+            <p className="text-[12px] font-bold text-[#DC2626]">
+              ৩+ বকেয়া ই-চালানের কারণে স্বয়ংক্রিয়ভাবে স্থগিত QR প্লেট ({toBn(autoSuspendedPlates.length)}টি):
+            </p>
+            <div className="grid gap-2 md:grid-cols-2">
+              {autoSuspendedPlates.map((qp) => (
+                <div
+                  key={qp.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200/90 bg-[#FFFCF5] px-3 py-2.5 text-[12px]"
+                >
+                  <div>
+                    <p className="font-bold text-[#0F2137]">
+                      <span className="font-en font-extrabold text-[#DC2626]">{qp.plate}</span> •{' '}
+                      {qp.puller}
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#475569]">
+                      বকেয়া চালান: <b className="text-[#DC2626]">{toBn(qp.unpaidChallans)}টি</b> •{' '}
+                      স্থগিত (বকেয়া চালান)
+                    </p>
+                  </div>
+
+                  {isGovernance ? (
+                    <GovernanceReadOnlyBadge />
+                  ) : isCityAdmin ? (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => onSettleChallan(qp.plate)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#009E5C] px-3 py-1.5 text-[11.5px] font-bold text-white shadow-2xs transition hover:bg-[#00874E]"
+                    >
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
+                      <span>বকেয়া পরিশোধ মার্ক করুন</span>
+                    </motion.button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]/70">
+                      <Lock className="h-3 w-3 text-[#F59E0B]" /> রোল লকড
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-[12.5px]">
@@ -411,7 +477,16 @@ export default function ChallanFareTab({
                 <tr key={ch.id} className="transition-colors hover:bg-[#FBF7EE]/65">
                   <td className="py-3.5 pr-3">
                     <p className="font-en font-extrabold text-[#0F172A]">{ch.id}</p>
-                    <p className="font-en text-[11.5px] font-bold text-[#059669]">{ch.plate}</p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span className="font-en text-[11.5px] font-bold text-[#059669]">
+                        {ch.plate}
+                      </span>
+                      {(unpaidByPlate[ch.plate] ?? 0) >= 3 && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.2 text-[10px] font-extrabold text-[#DC2626] ring-1 ring-red-300">
+                          QR স্থগিত ({toBn(unpaidByPlate[ch.plate])}টি বকেয়া)
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-3 py-3.5">
                     <p className="font-bold text-[#0F172A]">{ch.puller}</p>
@@ -460,15 +535,15 @@ export default function ChallanFareTab({
                       <span className="text-[11.5px] font-bold text-[#059669]">রসিদ ক্লিয়ার ✓</span>
                     ) : isGovernance ? (
                       <GovernanceReadOnlyBadge />
-                    ) : p.reconcilePayments || p.issueSpotChallan ? (
+                    ) : isCityAdmin && (p.reconcilePayments || p.issueSpotChallan) ? (
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onSettleChallan(ch.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#059669] px-3 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-emerald-700"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#009E5C] px-3 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#00874E]"
                       >
                         <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
-                        <span>পরিশোধ নিশ্চিত</span>
+                        <span>বকেয়া পরিশোধ মার্ক করুন</span>
                       </motion.button>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]/70">

@@ -202,6 +202,7 @@ export default function AdminTabPanels({
               zones={zones}
               fareRules={fareRules}
               challans={challans}
+              qrRegistry={qrRegistry}
               paymentReceipts={paymentReceipts}
               garages={garages}
               onUpdateFareRules={onUpdateFareRules}

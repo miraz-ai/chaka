@@ -10,10 +10,19 @@ import {
   MapPin,
   Volume2,
   Ban,
+  Clock,
+  AlertTriangle,
 } from 'lucide-react';
 import { FolkCornerAccent, LivePulse } from '../landing/primitives';
 import GovernanceReadOnlyBadge from './GovernanceReadOnlyBadge';
 import { getScopedAlerts, isZoneInRoleScope, toBn } from './adminRbacData';
+
+function formatSlaClock(secondsLeft) {
+  const sec = Math.max(0, Number(secondsLeft ?? 30));
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
 
 const CARD_CLS =
   'relative overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] shadow-[0_4px_24px_-10px_rgba(120,85,20,0.08)]';
@@ -101,13 +110,20 @@ export default function SosComplaintsTab({
           {/* Active / Live SOS Cards */}
           {liveSosAlerts.map((sos) => {
             const z = zoneMap[sos.zoneId];
-            const isDispatched = Boolean(sos.claimedBy);
+            const isDispatched = Boolean(sos.dispatchedBy || sos.claimedBy);
+            const isWatching = Boolean(sos.watchingBy);
             const isResolved = Boolean(sos.resolved);
+            const isSlaKept = Boolean(
+              sos.slaKept || ((isDispatched || isWatching || isResolved) && !sos.slaEscalated)
+            );
+            const isEscalated = Boolean(sos.slaEscalated && !isSlaKept);
 
             return (
               <div
                 key={sos.id}
-                className="relative overflow-hidden rounded-2xl border border-[#FECDD3] bg-gradient-to-br from-[#FFF1F2] to-[#FFE4E6]/75 p-5 shadow-[0_8px_28px_-12px_rgba(220,38,38,0.18)]"
+                className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFF1F2] to-[#FFE4E6]/75 p-5 shadow-[0_8px_28px_-12px_rgba(220,38,38,0.18)] ${
+                  isEscalated ? 'border-2 border-red-600' : 'border border-[#FECDD3]'
+                }`}
               >
                 <FolkCornerAccent className="absolute -right-2 -top-2 opacity-35" />
 
@@ -121,12 +137,36 @@ export default function SosComplaintsTab({
                     {isResolved
                       ? `সমাধানকৃত (${sos.resolvedAt})`
                       : isDispatched
-                      ? `ডিসপ্যাচড • ${sos.claimedBy}`
+                      ? `ডিসপ্যাচড • ${sos.dispatchedBy || sos.claimedBy}`
                       : 'জরুরি SOS সক্রিয়'}
                   </span>
                   <span className="font-en rounded-lg bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#0F172A] ring-1 ring-rose-200">
                     {sos.coords || '23.7465° N, 90.3788° E'}
                   </span>
+                </div>
+
+                {/* Live SLA Status Pill */}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {isSlaKept ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#009E5C] ring-1 ring-emerald-300">
+                      <Check className="h-3 w-3" strokeWidth={2.8} />
+                      <span>SLA রক্ষিত • রেসপন্স সম্পন্ন</span>
+                    </span>
+                  ) : isEscalated ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      <AlertTriangle className="h-3 w-3" />
+                      <span>এস্কেলেটেড • ৯৯৯ ফরওয়ার্ডেড (মিসড SLA)</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#B91C1C] ring-1 ring-rose-300">
+                      <Clock className="h-3 w-3" />
+                      <span>SLA রেসপন্স:</span>
+                      <span className="font-en font-extrabold tabular-nums">
+                        {formatSlaClock(sos.slaSecondsLeft)}
+                      </span>
+                      <span className="font-normal text-[#64748B]">(প্রোডাকশন: ২ মি.)</span>
+                    </span>
+                  )}
                 </div>
 
                 <h3 className="mt-3 flex items-center gap-1.5 text-[16.5px] font-bold text-[#0F172A]">

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import AdminTopBar from '../components/admin/AdminTopBar';
@@ -136,6 +136,103 @@ export default function AdminLanding({ onEnterAdmin }) {
     [role]
   );
 
+  // Live 30s SOS Auto-Escalation SLA Countdown Engine (ticks only unacknowledged SOS in active scope)
+  const scopedAlertsRef = useRef(scopedAlerts);
+  const roleRef = useRef(role);
+  const appendAuditRef = useRef(appendAudit);
+  const showFeedbackRef = useRef(showFeedback);
+  const escalatedSosIdsRef = useRef(new Set());
+
+  useEffect(() => {
+    scopedAlertsRef.current = scopedAlerts;
+  }, [scopedAlerts]);
+
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
+
+  useEffect(() => {
+    appendAuditRef.current = appendAudit;
+  }, [appendAudit]);
+
+  useEffect(() => {
+    showFeedbackRef.current = showFeedback;
+  }, [showFeedback]);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      if (roleRef.current?.id === 'booth_operator') return;
+
+      const unackedSos = scopedAlertsRef.current.filter(
+        (a) =>
+          a.kind === 'sos' &&
+          !a.resolved &&
+          !a.slaKept &&
+          !a.slaEscalated &&
+          !a.dispatchedBy &&
+          !a.claimedBy &&
+          !a.watchingBy
+      );
+      if (unackedSos.length === 0) return;
+
+      const tickingIds = new Set(unackedSos.map((a) => a.id));
+      const newlyEscalated = unackedSos.filter(
+        (a) => (a.slaSecondsLeft ?? 30) <= 1 && !escalatedSosIdsRef.current.has(a.id)
+      );
+      const ts = nowBnTime();
+
+      setAlerts((prev) =>
+        prev.map((a) => {
+          if (!tickingIds.has(a.id)) return a;
+          if (
+            a.resolved ||
+            a.slaKept ||
+            a.slaEscalated ||
+            a.dispatchedBy ||
+            a.claimedBy ||
+            a.watchingBy
+          ) {
+            return a;
+          }
+          const nextSec = Math.max(0, (a.slaSecondsLeft ?? 30) - 1);
+          if (nextSec === 0) {
+            return {
+              ...a,
+              slaSecondsLeft: 0,
+              slaEscalated: true,
+              slaEscalatedAt: ts,
+            };
+          }
+          return {
+            ...a,
+            slaSecondsLeft: nextSec,
+          };
+        })
+      );
+
+      newlyEscalated.forEach((esc) => {
+        escalatedSosIdsRef.current.add(esc.id);
+        const escActorRole = esc.zoneId?.startsWith('DNCC')
+          ? 'dncc_admin'
+          : esc.zoneId?.startsWith('DSCC')
+          ? 'dscc_admin'
+          : 'super_admin';
+
+        appendAuditRef.current(
+          'SOS অটো-এস্কেলেশন (SLA মিসড)',
+          `${esc.plate} (${esc.location}) — SLA মিসড — স্বয়ংক্রিয়ভাবে ৯৯৯ কন্ট্রোল রুমে ফরওয়ার্ড (${ts})।`,
+          'চাকা SLA ইঞ্জিন (৯৯৯ অটো-ফরওয়ার্ড)',
+          escActorRole
+        );
+        showFeedbackRef.current(
+          `SLA মিসড (${esc.plate}) — স্বয়ংক্রিয়ভাবে ৯৯৯ কন্ট্রোল রুমে ফরওয়ার্ডেড!`
+        );
+      });
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, []);
+
   // RBAC Role Switch (persisted to chaka_admin_role & logged to Audit Trail)
   const handleRoleSwitch = useCallback(
     (nextRoleId) => {
@@ -161,13 +258,21 @@ export default function AdminLanding({ onEnterAdmin }) {
   /* ---------------------------------------------------------------- */
   const handleClaimAlert = useCallback(
     (alertId) => {
+      if (role.id === 'super_admin' || role.id === 'booth_operator') return;
       const ts = nowBnTime();
       const target = alerts.find((a) => a.id === alertId);
       if (!target || target.claimedBy) return;
 
       setAlerts((prev) =>
         prev.map((a) =>
-          a.id === alertId ? { ...a, claimedBy: role.officer, claimedAt: ts } : a
+          a.id === alertId
+            ? {
+                ...a,
+                claimedBy: role.officer,
+                claimedAt: ts,
+                slaKept: a.kind === 'sos' && !a.slaEscalated ? true : a.slaKept,
+              }
+            : a
         )
       );
       appendAudit(
@@ -176,11 +281,12 @@ export default function AdminLanding({ onEnterAdmin }) {
       );
       showFeedback(`${target.plate} অ্যালার্ট দায়িত্বে নেওয়া হয়েছে`);
     },
-    [alerts, role.officer, appendAudit, showFeedback]
+    [alerts, role.id, role.officer, appendAudit, showFeedback]
   );
 
   const handleDispatchSosAlert = useCallback(
     (alertId) => {
+      if (role.id === 'super_admin' || role.id === 'booth_operator') return;
       const ts = nowBnTime();
       const target = alerts.find((a) => a.id === alertId);
       if (!target || target.dispatchedBy || target.claimedBy) return;
@@ -194,17 +300,20 @@ export default function AdminLanding({ onEnterAdmin }) {
                 dispatchedAt: ts,
                 claimedBy: a.claimedBy || role.officer,
                 claimedAt: a.claimedAt || ts,
+                slaKept: !a.slaEscalated ? true : a.slaKept,
               }
             : a
         )
       );
       appendAudit(
         '৯৯৯ পুলিশ ডিসপ্যাচ',
-        `${target.plate} (${target.location}) জরুরি SOS-এ ৯৯৯ ও নিকটস্থ টহল পুলিশ ডিসপ্যাচ করা হয়েছে।`
+        `${target.plate} (${target.location}) জরুরি SOS-এ ৯৯৯ ও নিকটস্থ টহল পুলিশ ডিসপ্যাচ করা হয়েছে${
+          !target.slaEscalated ? ' (SLA রক্ষিত)' : ''
+        }।`
       );
-      showFeedback(`${target.plate} SOS-এ ৯৯৯ ও পুলিশ ডিসপ্যাচ করা হয়েছে`);
+      showFeedback(`${target.plate} SOS-এ ৯৯৯ ও পুলিশ ডিসপ্যাচ করা হয়েছে ✓`);
     },
-    [alerts, role.officer, appendAudit, showFeedback]
+    [alerts, role.id, role.officer, appendAudit, showFeedback]
   );
 
   const handleCallSosAlert = useCallback(
@@ -227,6 +336,7 @@ export default function AdminLanding({ onEnterAdmin }) {
 
   const handleToggleWatchSosAlert = useCallback(
     (alertId) => {
+      if (role.id === 'super_admin' || role.id === 'booth_operator') return;
       const ts = nowBnTime();
       const target = alerts.find((a) => a.id === alertId);
       if (!target) return;
@@ -239,6 +349,7 @@ export default function AdminLanding({ onEnterAdmin }) {
                 ...a,
                 watchingBy: nextWatching ? role.officer : null,
                 watchingAt: nextWatching ? ts : null,
+                slaKept: nextWatching && !a.slaEscalated ? true : a.slaKept,
               }
             : a
         )
@@ -246,20 +357,23 @@ export default function AdminLanding({ onEnterAdmin }) {
       if (nextWatching) {
         appendAudit(
           'SOS লাইভ পর্যবেক্ষণ',
-          `${target.plate} (${target.location}) জরুরি SOS লাইভ পিন পর্যবেক্ষণে নিয়েছেন।`
+          `${target.plate} (${target.location}) জরুরি SOS লাইভ পিন পর্যবেক্ষণে নিয়েছেন${
+            !target.slaEscalated ? ' (SLA রক্ষিত)' : ''
+          }।`
         );
       }
       showFeedback(
         nextWatching
-          ? `${target.plate} SOS লাইভ পর্যবেক্ষণে নেওয়া হয়েছে`
+          ? `${target.plate} SOS লাইভ পর্যবেক্ষণে নেওয়া হয়েছে (SLA রক্ষিত ✓)`
           : `${target.plate} SOS পর্যবেক্ষণ টগল বন্ধ করা হয়েছে`
       );
     },
-    [alerts, role.officer, appendAudit, showFeedback]
+    [alerts, role.id, role.officer, appendAudit, showFeedback]
   );
 
   const handleResolveSos = useCallback(
     (alertId) => {
+      if (role.id === 'super_admin' || role.id === 'booth_operator') return;
       const ts = nowBnTime();
       const target = alerts.find((a) => a.id === alertId);
       if (!target || target.resolved) return;
@@ -273,6 +387,7 @@ export default function AdminLanding({ onEnterAdmin }) {
                 claimedAt: a.claimedAt || ts,
                 resolved: true,
                 resolvedAt: ts,
+                slaKept: !a.slaEscalated ? true : a.slaKept,
               }
             : a
         )
@@ -283,7 +398,7 @@ export default function AdminLanding({ onEnterAdmin }) {
       );
       showFeedback(`${target.plate} SOS সফলভাবে সমাধান হয়েছে ✓`);
     },
-    [alerts, role.officer, appendAudit, showFeedback]
+    [alerts, role.id, role.officer, appendAudit, showFeedback]
   );
 
   const handleWarnSmsAlert = useCallback(
@@ -344,7 +459,7 @@ export default function AdminLanding({ onEnterAdmin }) {
         ...prev,
       ]);
 
-      // Increment garage repeat-violation counter & auto-flag if >= 5
+      // Increment garage repeat-violation counter & QR plate unpaid challan counter
       if (!isFirstTime) {
         setGarages((prev) =>
           prev.map((g) => {
@@ -356,6 +471,13 @@ export default function AdminLanding({ onEnterAdmin }) {
               permitSuspended: g.permitSuspended || nextCount >= 5,
             };
           })
+        );
+        setQrRegistry((prev) =>
+          prev.map((q) =>
+            q.plate === target.plate
+              ? { ...q, unpaidChallans: (q.unpaidChallans ?? 0) + 1 }
+              : q
+          )
         );
       }
 
@@ -676,6 +798,7 @@ export default function AdminLanding({ onEnterAdmin }) {
             puller: target.puller,
             garage: target.garage,
             status: 'সক্রিয়',
+            unpaidChallans: 0,
             scans30d: 1,
             note: `${target.booth} থেকে নতুন অনুমোদিত ও ইস্যুকৃত`,
           },
@@ -731,6 +854,7 @@ export default function AdminLanding({ onEnterAdmin }) {
                   ...q,
                   plate: freshPlate,
                   status: 'সক্রিয়',
+                  unpaidChallans: 0,
                   scans30d: 0,
                   note: `পুরনো প্লেট বাতিল করে নতুন টোকেন (${freshPlate}) ইস্যুকৃত`,
                 }
@@ -754,6 +878,7 @@ export default function AdminLanding({ onEnterAdmin }) {
             puller: 'নতুন বুথ বরাদ্দকৃত চালক',
             garage: 'মায়ের দোয়া গ্যারেজ',
             status: 'সক্রিয়',
+            unpaidChallans: 0,
             scans30d: 0,
             note: 'কমান্ড ডেস্ক থেকে নতুন টেম্পার-প্রুফ QR প্লেট ইস্যুকৃত',
           },
@@ -810,34 +935,74 @@ export default function AdminLanding({ onEnterAdmin }) {
   );
 
   const handleSettleChallan = useCallback(
-    (challanId) => {
-      const target = challans.find((c) => c.id === challanId);
-      if (!target || target.paid) return;
+    (challanIdOrPlate) => {
+      if (role.id !== 'dncc_admin' && role.id !== 'dscc_admin') return;
 
-      const rcpId = `RCP-${Math.floor(885000 + Math.random() * 9000)}`;
-      setChallans((prev) =>
-        prev.map((c) =>
-          c.id === challanId ? { ...c, paid: true, method: 'বিকাশ / বুথ রসিদ' } : c
-        )
+      const matchedChallan = challans.find(
+        (c) => !c.paid && (c.id === challanIdOrPlate || c.plate === challanIdOrPlate)
       );
+      const matchedQr = qrRegistry.find(
+        (q) => q.plate === (matchedChallan?.plate || challanIdOrPlate)
+      );
+      const targetPlate = matchedChallan?.plate || matchedQr?.plate;
+      if (!targetPlate) return;
+
+      const prevUnpaid = matchedQr?.unpaidChallans ?? (matchedChallan ? 1 : 0);
+      const nextUnpaid = Math.max(0, prevUnpaid - 1);
+      const restoredToActive = prevUnpaid >= 3 && nextUnpaid < 3;
+      const rcpId = `RCP-${Math.floor(885000 + Math.random() * 9000)}`;
+      const paidAmount = matchedChallan?.amount ?? (fareRules.zoneViolationFine ?? 200);
+      const pullerName = matchedChallan?.puller || matchedQr?.puller || 'নিবন্ধিত চালক';
+
+      if (matchedChallan) {
+        setChallans((prev) =>
+          prev.map((c) =>
+            c.id === matchedChallan.id
+              ? { ...c, paid: true, method: 'বিকাশ / বুথ রসিদ' }
+              : c
+          )
+        );
+      }
+
+      if (matchedQr) {
+        setQrRegistry((prev) =>
+          prev.map((q) =>
+            q.id === matchedQr.id ? { ...q, unpaidChallans: nextUnpaid } : q
+          )
+        );
+      }
+
       setPaymentReceipts((prev) => [
         {
           id: rcpId,
-          plate: target.plate,
-          purpose: `ই-চালান (${challanId})`,
+          plate: targetPlate,
+          purpose: matchedChallan ? `ই-চালান (${matchedChallan.id})` : 'বকেয়া ই-চালান পরিশোধ',
           channel: 'বিকাশ',
-          amount: target.amount,
+          amount: paidAmount,
           time: nowBnTime(),
         },
         ...prev,
       ]);
-      appendAudit(
-        'ই-চালান পরিশোধ',
-        `চালান ${challanId} (${target.plate}, ৳${toBn(target.amount)}) পরিশোধিত; রসিদ ${rcpId} তৈরি ও নবায়ন ব্লক প্রত্যাহার হয়েছে।`
-      );
-      showFeedback(`${challanId} পরিশোধিত ও নবায়ন ব্লক খুলে দেওয়া হয়েছে ✓`);
+
+      if (restoredToActive) {
+        appendAudit(
+          'বকেয়া পরিশোধ ও QR সচল',
+          `প্লেট ${targetPlate} (${pullerName})-এর বকেয়া ই-চালান পরিশোধ মার্ক করা হয়েছে (বকেয়া চালান: ${toBn(prevUnpaid)} → ${toBn(nextUnpaid)}টি); ৩-এর নিচে নামায় QR প্লেট স্বয়ংক্রিয়ভাবে "সক্রিয়" অবস্থায় ফিরেছে।`
+        );
+        showFeedback(
+          `${targetPlate}: বকেয়া পরিশোধিত (${toBn(nextUnpaid)}টি বাকি) — QR প্লেট পুনরায় সক্রিয় ✓`
+        );
+      } else {
+        appendAudit(
+          'ই-চালান পরিশোধ',
+          `${matchedChallan ? `চালান ${matchedChallan.id}` : `প্লেট ${targetPlate}`} (৳${toBn(paidAmount)}) বকেয়া পরিশোধ মার্ক করা হয়েছে (বকেয়া চালান: ${toBn(nextUnpaid)}টি); রসিদ ${rcpId} তৈরি হয়েছে।`
+        );
+        showFeedback(
+          `${targetPlate}: বকেয়া পরিশোধ মার্ক সম্পন্ন (বকেয়া চালান: ${toBn(nextUnpaid)}টি) ✓`
+        );
+      }
     },
-    [challans, appendAudit, showFeedback]
+    [role.id, challans, qrRegistry, fareRules.zoneViolationFine, appendAudit, showFeedback]
   );
 
   const handleReconcilePayments = useCallback(() => {

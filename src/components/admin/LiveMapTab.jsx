@@ -17,12 +17,21 @@ import {
   ChevronDown,
   ChevronUp,
   Radio,
+  Clock,
+  AlertTriangle,
 } from "lucide-react";
 import { FolkCornerAccent, LivePulse } from "../landing/primitives";
 import GovernanceReadOnlyBadge from "./GovernanceReadOnlyBadge";
 import { isZoneInRoleScope, toBn } from "./adminRbacData";
 
 const EASE = [0.22, 1, 0.36, 1];
+
+function formatSlaClock(secondsLeft) {
+  const sec = Math.max(0, Number(secondsLeft ?? 30));
+  const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+  const ss = String(sec % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
 
 const CARD_CLS =
   "relative overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] shadow-[0_4px_24px_-10px_rgba(120,85,20,0.08)]";
@@ -825,6 +834,12 @@ export default function LiveMapTab({
                     alt.dispatchedBy || alt.claimedBy,
                   );
                   const isWatching = Boolean(alt.watchingBy);
+                  const isSlaKept = Boolean(
+                    alt.slaKept ||
+                      ((isDispatched || isWatching || alt.resolved) &&
+                        !alt.slaEscalated),
+                  );
+                  const isEscalated = Boolean(alt.slaEscalated && !isSlaKept);
                   const handlerName =
                     alt.dispatchedBy || alt.claimedBy || alt.watchingBy;
                   const handlerTime =
@@ -839,7 +854,11 @@ export default function LiveMapTab({
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.2, ease: EASE }}
                       onClick={() => focusAlertOnMap(alt)}
-                      className="cursor-pointer rounded-xl border border-[#F5D0D0] border-l-4 border-l-[#DC2626] bg-[#FFF5F5] p-3.5 transition-shadow hover:shadow-[0_8px_22px_-12px_rgba(220,38,38,0.28)]"
+                      className={`cursor-pointer rounded-xl p-3.5 transition-shadow ${
+                        isEscalated
+                          ? "border-2 border-red-600 bg-[#FFF1F2] shadow-[0_10px_26px_-12px_rgba(220,38,38,0.38)]"
+                          : "border border-[#F5D0D0] border-l-4 border-l-[#DC2626] bg-[#FFF5F5] hover:shadow-[0_8px_22px_-12px_rgba(220,38,38,0.28)]"
+                      }`}
                     >
                       {/* Single Emergency Tag + Timestamp */}
                       <div className="flex items-center justify-between gap-2">
@@ -850,6 +869,41 @@ export default function LiveMapTab({
                         <span className="whitespace-nowrap text-[11px] font-semibold text-[#991B1B]">
                           {alt.timeAgo || "৪৫ সে. আগে"}
                         </span>
+                      </div>
+
+                      {/* Live SLA Countdown / Kept / Auto-Escalated Status Strip */}
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                        {isSlaKept ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#009E5C] ring-1 ring-emerald-300">
+                            <Check
+                              aria-hidden="true"
+                              className="h-3 w-3"
+                              strokeWidth={2.8}
+                            />
+                            <span>SLA রক্ষিত • রেসপন্স সম্পন্ন</span>
+                          </span>
+                        ) : isEscalated ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
+                            <AlertTriangle
+                              aria-hidden="true"
+                              className="h-3 w-3"
+                            />
+                            <span>এস্কেলেটেড • ৯৯৯ ফরওয়ার্ডেড (মিসড SLA)</span>
+                          </span>
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-[#B91C1C] ring-1 ring-rose-300">
+                              <Clock aria-hidden="true" className="h-3 w-3" />
+                              <span>SLA রেসপন্স:</span>
+                              <span className="font-en font-extrabold tabular-nums">
+                                {formatSlaClock(alt.slaSecondsLeft)}
+                              </span>
+                            </span>
+                            <span className="text-[10.5px] font-medium text-[#64748B]">
+                              প্রোডাকশন SLA: ২ মি.
+                            </span>
+                          </>
+                        )}
                       </div>
 
                       {/* Exact Live Location & Passenger Safety Context */}

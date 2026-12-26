@@ -378,7 +378,7 @@ export default function RegistrationQrTab({
               <tr>
                 <th className="pb-3 pr-3">QR ও প্লেট আইডি</th>
                 <th className="px-3 pb-3">চালক ও গ্যারেজ</th>
-                <th className="px-3 pb-3">স্ট্যাটাস</th>
+                <th className="px-3 pb-3">স্ট্যাটাস ও বকেয়া</th>
                 <th className="px-3 pb-3 text-center">৩০ দিনে স্ক্যান</th>
                 <th className="px-3 pb-3">নিরাপত্তা পর্যবেক্ষণ</th>
                 <th className="pb-3 pl-3 text-right">অ্যাকশন</th>
@@ -387,17 +387,36 @@ export default function RegistrationQrTab({
             <tbody className="divide-y divide-[#EFE6D2]/75">
               {visibleQrRegistry.map((qr) => {
                 const z = zoneMap[qr.zoneId];
+                const unpaidCount = Number(qr.unpaidChallans ?? 0);
+                const isAutoSuspended =
+                  qr.status !== 'রিভোকড' && unpaidCount >= 3;
+                const derivedStatus = isAutoSuspended
+                  ? 'স্থগিত (বকেয়া চালান)'
+                  : qr.status;
+                const derivedNote = isAutoSuspended
+                  ? '৩+ বকেয়া ই-চালান — স্বয়ংক্রিয়ভাবে স্থগিত'
+                  : qr.note;
+
                 const plateTone =
                   PLATE_BADGE_STYLE[qr.plateColor] || 'bg-amber-50 text-amber-950 ring-amber-300';
                 const statusTone =
-                  qr.status === 'সক্রিয়'
+                  derivedStatus === 'স্থগিত (বকেয়া চালান)'
+                    ? 'bg-red-100 text-[#DC2626] ring-red-300'
+                    : derivedStatus === 'সক্রিয়'
                     ? 'bg-emerald-50 text-[#059669] ring-emerald-200'
-                    : qr.status === 'ক্লোন-ফ্ল্যাগড'
+                    : derivedStatus === 'ক্লোন-ফ্ল্যাগড'
                     ? 'bg-rose-100 text-[#DC2626] ring-rose-300'
                     : 'bg-slate-100 text-[#475569] ring-slate-300';
 
                 return (
-                  <tr key={qr.id} className="transition-colors hover:bg-[#FBF7EE]/65">
+                  <tr
+                    key={qr.id}
+                    className={`transition-colors ${
+                      isAutoSuspended
+                        ? 'bg-rose-50/45 hover:bg-rose-50/75'
+                        : 'hover:bg-[#FBF7EE]/65'
+                    }`}
+                  >
                     <td className="py-3.5 pr-3">
                       <div className="flex items-center gap-2.5">
                         <span className="rounded-lg border border-[#E8DEC8] bg-white p-1">
@@ -420,18 +439,33 @@ export default function RegistrationQrTab({
                       <p className="text-[11.5px] text-[#475569]">{qr.garage}</p>
                     </td>
                     <td className="px-3 py-3.5">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${statusTone}`}
-                      >
-                        {qr.status}
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${statusTone}`}
+                        >
+                          {derivedStatus}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            unpaidCount >= 3 ? 'text-[#DC2626]' : 'text-[#475569]'
+                          }`}
+                        >
+                          বকেয়া চালান: {toBn(unpaidCount)}টি
+                        </span>
+                      </div>
                     </td>
                     <td className="px-3 py-3.5 text-center font-bold text-[#0F172A]">
                       {toBn(qr.scans30d)} বার
                     </td>
-                    <td className="max-w-[240px] px-3 py-3.5 text-[12px] text-[#475569]">
-                      <span className={qr.status === 'ক্লোন-ফ্ল্যাগড' ? 'font-bold text-[#DC2626]' : ''}>
-                        {qr.note}
+                    <td className="max-w-[260px] px-3 py-3.5 text-[12px] text-[#475569]">
+                      <span
+                        className={
+                          isAutoSuspended || derivedStatus === 'ক্লোন-ফ্ল্যাগড'
+                            ? 'font-bold text-[#DC2626]'
+                            : ''
+                        }
+                      >
+                        {derivedNote}
                       </span>
                     </td>
                     <td className="py-3.5 pl-3 text-right">
