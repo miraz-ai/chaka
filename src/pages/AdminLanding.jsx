@@ -837,16 +837,8 @@ export default function AdminLanding({ onEnterAdmin }) {
 
           {/* Subtle Bengali Attribution Footer */}
           <footer className="relative z-10 mx-auto mt-8 max-w-[1440px] border-t border-[#E8DEC8] bg-[#FBF7EE]/80 px-4 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-normal text-[#64748B]">
+            <div className="flex items-center justify-center text-center text-xs font-normal text-[#64748B]">
               <span>© ২০২৬ চাকা • টিম ৪ গিগাবাইট</span>
-              <a
-                href="https://github.com/miraz-ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-normal text-[#64748B] underline-offset-2 transition-colors hover:text-[#0F172A] hover:underline"
-              >
-                আর্কিটেকচার ও ইন্টারফেস · মিরাজ
-              </a>
             </div>
           </footer>
 

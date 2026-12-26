@@ -22,9 +22,9 @@ export const RBAC_ROLES = [
     id: 'super_admin',
     name: 'সুপার অ্যাডমিন (DNCC + DSCC)',
     shortBadge: 'সুপার অ্যাডমিন • DNCC + DSCC',
-    officer: 'আফজাল হোসেন মিরাজ (Afzal Hossain Miraz)',
+    officer: 'Tasmin Sanjida',
     scopeLabel: 'সমগ্র ঢাকা নেটওয়ার্ক (DNCC ও DSCC-এর সব জোন)',
-    shift: 'প্রধান সিস্টেম ডিজাইনার ও সুপার অ্যাডমিন • ২৪/৭ কমান্ড',
+    shift: 'সুপার অ্যাডমিন • ২৪/৭ কমান্ড',
     corpFilter: 'ALL',
     zoneFilter: null,
     badgeTone: 'bg-emerald-50 text-emerald-900 border-emerald-300/80',
@@ -913,7 +913,7 @@ export const INITIAL_FARE_RULES = {
   perKmRate: 10,
   waitingPerMin: 2,
   maxRainSurchargePct: 10,
-  lastUpdatedBy: 'আফজাল হোসেন মিরাজ (সুপার অ্যাডমিন)',
+  lastUpdatedBy: 'Tasmin Sanjida (সুপার অ্যাডমিন)',
   lastUpdatedAt: 'আজ সকাল ০৯:০০',
 };
 
@@ -1106,7 +1106,7 @@ export const INITIAL_AUDIT_LOGS = [
   {
     id: 'aud-init-1',
     time: '১২:০১',
-    actor: 'আফজাল হোসেন মিরাজ (সুপার অ্যাডমিন • DNCC + DSCC)',
+    actor: 'Tasmin Sanjida (সুপার অ্যাডমিন • DNCC + DSCC)',
     category: 'সিস্টেম আর্কিটেকচার',
     detail: 'DNCC ও DSCC যৌথ কমান্ড সেন্টার, ১২-ফিচার RBAC এবং ৫-মিনিট GPS গ্রেস নীতিমালা সক্রিয় করা হয়েছে।',
   },
