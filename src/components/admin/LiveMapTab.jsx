@@ -19,6 +19,7 @@ import {
   Radio,
 } from "lucide-react";
 import { FolkCornerAccent, LivePulse } from "../landing/primitives";
+import GovernanceReadOnlyBadge from "./GovernanceReadOnlyBadge";
 import { isZoneInRoleScope, toBn } from "./adminRbacData";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -501,7 +502,7 @@ export default function LiveMapTab({
       roleRef.current = role.id;
       if (role.id === "dncc_admin") {
         map.flyTo([23.784, 90.366], 13, { duration: 0.7 });
-      } else if (role.id === "dscc_admin" || role.id === "duty_officer") {
+      } else if (role.id === "dscc_admin") {
         map.flyTo([23.749, 90.373], 14, { duration: 0.7 });
       } else {
         map.flyTo([23.765, 90.368], 13, { duration: 0.7 });
@@ -792,15 +793,21 @@ export default function LiveMapTab({
               </button>
             </div>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.985 }}
-              onClick={onSimulateAlert}
-              className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-bold text-amber-950 transition-colors hover:border-[#D97706]/45 hover:bg-[#F59E0B]/15"
-            >
-              <Plus aria-hidden="true" className="h-3.5 w-3.5 text-[#D97706]" />
-              <span>নতুন অ্যালার্ট সিমুলেট করুন</span>
-            </motion.button>
+            {role.id === "super_admin" ? (
+              <div className="mt-2.5 flex justify-center">
+                <GovernanceReadOnlyBadge className="w-full py-1.5" />
+              </div>
+            ) : (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.985 }}
+                onClick={onSimulateAlert}
+                className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-bold text-amber-950 transition-colors hover:border-[#D97706]/45 hover:bg-[#F59E0B]/15"
+              >
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 text-[#D97706]" />
+                <span>নতুন অ্যালার্ট সিমুলেট করুন</span>
+              </motion.button>
+            )}
           </div>
 
           {/* Scrollable Operational Feed — Zero Nested Boxes, Max 1–2 Tags */}
@@ -886,7 +893,9 @@ export default function LiveMapTab({
                         className="mt-2.5 flex items-center gap-1.5 border-t border-[#F2D6D6] pt-2.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {p.respondSos ? (
+                        {role.id === "super_admin" ? (
+                          <GovernanceReadOnlyBadge className="w-full py-1.5" />
+                        ) : p.respondSos ? (
                           <>
                             <motion.button
                               type="button"
@@ -1034,36 +1043,42 @@ export default function LiveMapTab({
                       className="mt-2.5 flex items-center gap-1.5 border-t border-[#EFE6D2] pt-2.5"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <ZoneBreakActionBtn
-                        allowed={p.sendWarningSms}
-                        done={alt.smsSent}
-                        doneLabel="SMS প্রেরিত"
-                        label="সতর্ক SMS"
-                        icon={Send}
-                        tone="amber"
-                        lockedReason="বুথ অপারেটর রোলে সতর্কবার্তা প্রেরণ বন্ধ"
-                        onClick={() => onWarnSmsAlert(alt.id)}
-                      />
-                      <ZoneBreakActionBtn
-                        allowed={p.issueSpotChallan}
-                        done={challanDone}
-                        doneLabel="চালান ইস্যু"
-                        label="ই-চালান"
-                        icon={Receipt}
-                        tone="red"
-                        lockedReason="বুথ অপারেটর রোলে জরিমানা/ই-চালান ইস্যু নিষিদ্ধ"
-                        onClick={() => onIssueChallanAlert(alt.id)}
-                      />
-                      <ZoneBreakActionBtn
-                        allowed={p.claimAlerts}
-                        done={Boolean(alt.claimedBy)}
-                        doneLabel="দায়িত্বে"
-                        label="দায়িত্ব নিন"
-                        icon={Check}
-                        tone="emerald"
-                        lockedReason="বুথ অপারেটর রোলে ফিল্ড অ্যালার্ট ক্লেইম বন্ধ"
-                        onClick={() => onClaimAlert(alt.id)}
-                      />
+                      {role.id === "super_admin" ? (
+                        <GovernanceReadOnlyBadge className="w-full py-1.5" />
+                      ) : (
+                        <>
+                          <ZoneBreakActionBtn
+                            allowed={p.sendWarningSms}
+                            done={alt.smsSent}
+                            doneLabel="SMS প্রেরিত"
+                            label="সতর্ক SMS"
+                            icon={Send}
+                            tone="amber"
+                            lockedReason="বুথ অপারেটর রোলে সতর্কবার্তা প্রেরণ বন্ধ"
+                            onClick={() => onWarnSmsAlert(alt.id)}
+                          />
+                          <ZoneBreakActionBtn
+                            allowed={p.issueSpotChallan}
+                            done={challanDone}
+                            doneLabel="চালান ইস্যু"
+                            label="ই-চালান"
+                            icon={Receipt}
+                            tone="red"
+                            lockedReason="বুথ অপারেটর রোলে জরিমানা/ই-চালান ইস্যু নিষিদ্ধ"
+                            onClick={() => onIssueChallanAlert(alt.id)}
+                          />
+                          <ZoneBreakActionBtn
+                            allowed={p.claimAlerts}
+                            done={Boolean(alt.claimedBy)}
+                            doneLabel="দায়িত্বে"
+                            label="দায়িত্ব নিন"
+                            icon={Check}
+                            tone="emerald"
+                            lockedReason="বুথ অপারেটর রোলে ফিল্ড অ্যালার্ট ক্লেইম বন্ধ"
+                            onClick={() => onClaimAlert(alt.id)}
+                          />
+                        </>
+                      )}
                     </div>
                   </motion.article>
                 );

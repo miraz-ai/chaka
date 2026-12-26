@@ -12,14 +12,30 @@ import {
   X,
   Clock,
   Star,
+  UserCog,
+  UserPlus,
+  RotateCcw,
 } from 'lucide-react';
 import { FolkCornerAccent, LivePulse } from '../landing/primitives';
+import GovernanceReadOnlyBadge from './GovernanceReadOnlyBadge';
 import { SHIFTS, isZoneInRoleScope, toBn } from './adminRbacData';
 
 const EASE = [0.22, 1, 0.36, 1];
 
 const CARD_CLS =
   'relative overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] shadow-[0_4px_24px_-10px_rgba(120,85,20,0.08)]';
+
+const STAFF_ROLE_OPTIONS = ['DNCC অ্যাডমিন', 'DSCC অ্যাডমিন', 'বুথ অপারেটর'];
+
+function getStaffRoleBadgeStyle(roleLabel) {
+  if (roleLabel === 'DNCC অ্যাডমিন') {
+    return 'bg-amber-50 text-amber-950 ring-1 ring-amber-300/80';
+  }
+  if (roleLabel === 'DSCC অ্যাডমিন') {
+    return 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-300/80';
+  }
+  return 'bg-[#FBF7EE] text-[#0F2137] ring-1 ring-[#DFD3BA]';
+}
 
 export default function ZonesOfficersTab({
   role,
@@ -28,8 +44,11 @@ export default function ZonesOfficersTab({
   officers,
   alerts,
   goldPullers,
+  staffAccounts = [],
   onReassignOfficer,
   onToggleGoldPass,
+  onToggleStaffStatus,
+  onCreateStaffAccount,
 }) {
   const [shiftFilter, setShiftFilter] = useState('all');
   const [editingOfficer, setEditingOfficer] = useState(null);
@@ -37,7 +56,14 @@ export default function ZonesOfficersTab({
   const [draftShift, setDraftShift] = useState('');
   const [draftPost, setDraftPost] = useState('');
 
+  // Exclusive Super Admin Account Creation Modal State
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState(STAFF_ROLE_OPTIONS[0]);
+  const [newStaffArea, setNewStaffArea] = useState('');
+
   const p = role.permissions;
+  const isGovernance = role.id === 'super_admin';
 
   const zoneMap = useMemo(() => {
     const m = {};
@@ -91,8 +117,143 @@ export default function ZonesOfficersTab({
     setEditingOfficer(null);
   };
 
+  const submitNewStaffAccount = (e) => {
+    e.preventDefault();
+    if (!isGovernance || !newStaffName.trim() || !newStaffArea.trim()) return;
+    onCreateStaffAccount?.({
+      name: newStaffName.trim(),
+      roleLabel: newStaffRole,
+      area: newStaffArea.trim(),
+    });
+    setNewStaffName('');
+    setNewStaffRole(STAFF_ROLE_OPTIONS[0]);
+    setNewStaffArea('');
+    setIsAccountModalOpen(false);
+  };
+
   return (
     <div className="space-y-6">
+      {/* ================================================================ */}
+      {/* EXCLUSIVE SUPER ADMIN GOVERNANCE — Central Account Control       */}
+      {/* ================================================================ */}
+      {isGovernance && (
+        <section
+          aria-labelledby="central-staff-control-heading"
+          className={`${CARD_CLS} p-5`}
+        >
+          <FolkCornerAccent className="absolute -right-2 -top-2 opacity-30" />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D2] pb-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#009E5C] ring-1 ring-emerald-200">
+                  <UserCog className="h-3.5 w-3.5" /> DTCA কেন্দ্রীয় গভর্নেন্স কর্তৃত্ব
+                </span>
+                <span className="rounded-full border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-0.5 text-[10.5px] font-bold text-[#475569]">
+                  শুধুমাত্র সুপার অ্যাডমিন দৃশ্যমান
+                </span>
+              </div>
+              <h2
+                id="central-staff-control-heading"
+                className="mt-1 text-[19.5px] font-bold tracking-tight text-[#0F2137]"
+              >
+                কেন্দ্রীয় অ্যাডমিন ও অপারেটর নিয়ন্ত্রণ
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#475569]">
+                উত্তর ও দক্ষিণ সিটি কর্পোরেশন অ্যাডমিন এবং বুথ অপারেটর অ্যাকাউন্ট অনুমোদন, স্থগিত ও নিয়োগ নিয়ন্ত্রণ
+              </p>
+            </div>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setIsAccountModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#009E5C] px-4 py-2.5 text-[12.5px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(0,158,92,0.55)] transition hover:bg-[#00874E]"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>+ নতুন অ্যাকাউন্ট তৈরি</span>
+            </motion.button>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-[13px]">
+              <thead className="border-b border-[#EFE6D2] text-[11.5px] font-bold text-[#475569]">
+                <tr>
+                  <th className="pb-3 pr-3">কর্মকর্তা ও আইডি</th>
+                  <th className="px-3 pb-3">রোল</th>
+                  <th className="px-3 pb-3">নির্ধারিত সিটি / বুথ পরিধি</th>
+                  <th className="px-3 pb-3">স্ট্যাটাস</th>
+                  <th className="pb-3 pl-3 text-right">গভর্নেন্স অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFE6D2]/75">
+                {staffAccounts.map((acc) => {
+                  const isActive = acc.status === 'active';
+                  return (
+                    <tr key={acc.id} className="transition-colors hover:bg-[#FBF7EE]/65">
+                      <td className="py-3.5 pr-3">
+                        <p className="font-bold text-[#0F2137]">{acc.name}</p>
+                        <p className="font-en text-[11px] font-semibold text-[#475569]">
+                          {acc.code}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${getStaffRoleBadgeStyle(
+                            acc.roleLabel
+                          )}`}
+                        >
+                          {acc.roleLabel}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3.5 text-[12.5px] font-medium text-[#0F2137]">
+                        {acc.area}
+                      </td>
+                      <td className="px-3 py-3.5">
+                        {isActive ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-bold text-[#009E5C] ring-1 ring-emerald-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#009E5C]" />
+                            সক্রিয়
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11.5px] font-bold text-[#DC2626] ring-1 ring-rose-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+                            সাসপেন্ডেড
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 pl-3 text-right">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => onToggleStaffStatus?.(acc.id)}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition ${
+                            isActive
+                              ? 'border border-rose-200 bg-rose-50 text-[#DC2626] hover:bg-rose-100'
+                              : 'bg-[#009E5C] text-white shadow-2xs hover:bg-[#00874E]'
+                          }`}
+                        >
+                          {isActive ? (
+                            <>
+                              <Ban className="h-3.5 w-3.5" />
+                              <span>সাসপেন্ড করুন</span>
+                            </>
+                          ) : (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>পুনরায় সক্রিয় করুন</span>
+                            </>
+                          )}
+                        </motion.button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {/* ================================================================ */}
       {/* SECTION A — Permanent Zones (Area Rules)                         */}
       {/* ================================================================ */}
@@ -286,7 +447,9 @@ export default function ZonesOfficersTab({
                       </span>
                     </td>
                     <td className="py-3.5 pl-3 text-right">
-                      {p.appointOfficers ? (
+                      {isGovernance ? (
+                        <GovernanceReadOnlyBadge />
+                      ) : p.appointOfficers ? (
                         <motion.button
                           type="button"
                           whileTap={{ scale: 0.96 }}
@@ -298,7 +461,7 @@ export default function ZonesOfficersTab({
                         </motion.button>
                       ) : (
                         <span
-                          title="অফিসার রদবদলের অনুমতি শুধুমাত্র সুপার ও সিটি অ্যাডমিনের"
+                          title="অফিসার রদবদলের অনুমতি শুধুমাত্র সিটি অ্যাডমিনের"
                           className="inline-flex cursor-not-allowed items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]/65"
                         >
                           <Lock className="h-3 w-3 text-[#F59E0B]" /> রোল লকড
@@ -403,7 +566,9 @@ export default function ZonesOfficersTab({
                       : 'মাল্টি-জোন পাসের সব শর্ত পূরণ করেছে'}
                   </span>
 
-                  {p.manageGoldPass ? (
+                  {isGovernance ? (
+                    <GovernanceReadOnlyBadge className="shrink-0" />
+                  ) : p.manageGoldPass ? (
                     isApproved ? (
                       <motion.button
                         type="button"
@@ -427,7 +592,7 @@ export default function ZonesOfficersTab({
                     )
                   ) : (
                     <span
-                      title="গোল্ড পাস অনুমোদন/রিভোক শুধুমাত্র সুপার ও সিটি অ্যাডমিনের এখতিয়ার"
+                      title="গোল্ড পাস অনুমোদন/রিভোক শুধুমাত্র সিটি অ্যাডমিনের এখতিয়ার"
                       className="inline-flex shrink-0 cursor-not-allowed items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]/65"
                     >
                       <Lock className="h-3 w-3 text-[#F59E0B]" /> রোল লকড
@@ -554,6 +719,134 @@ export default function ZonesOfficersTab({
                   className="cursor-pointer rounded-xl bg-[#059669] px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:bg-emerald-700"
                 >
                   রদবদল সংরক্ষণ করুন
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ================================================================ */}
+      {/* SUPER ADMIN MODAL — Create New Staff Account                     */}
+      {/* ================================================================ */}
+      <AnimatePresence>
+        {isGovernance && isAccountModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F2137]/35 p-4 backdrop-blur-xs"
+            onClick={() => setIsAccountModalOpen(false)}
+          >
+            <motion.form
+              onSubmit={submitNewStaffAccount}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.2, ease: EASE }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] p-5 text-[#0F2137] shadow-[0_24px_54px_-16px_rgba(15,33,55,0.3)]"
+            >
+              <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-[3px]">
+                <span className="flex-1 bg-[#0F2137]" />
+                <span className="flex-1 bg-[#009E5C]" />
+                <span className="flex-1 bg-[#F59E0B]" />
+              </div>
+
+              <div className="flex items-start justify-between gap-2 border-b border-[#EFE6D2] pb-3 pt-1">
+                <div>
+                  <span className="text-[11px] font-bold text-[#009E5C]">
+                    DTCA কেন্দ্রীয় গভর্নেন্স • নতুন স্টাফ নিয়োগ
+                  </span>
+                  <h3 className="mt-0.5 text-[18px] font-bold text-[#0F2137]">
+                    নতুন অ্যাডমিন / অপারেটর অ্যাকাউন্ট তৈরি
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAccountModalOpen(false)}
+                  className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#FBF7EE] text-[#475569] hover:text-[#0F2137]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3.5 text-[13px]">
+                <div>
+                  <label
+                    htmlFor="new-staff-name"
+                    className="block text-[12px] font-bold text-[#0F2137]"
+                  >
+                    পূর্ণ নাম (নাম)
+                  </label>
+                  <input
+                    id="new-staff-name"
+                    type="text"
+                    required
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    placeholder="যেমন: রাশেদুল করিম"
+                    className="mt-1 w-full rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2.5 font-semibold text-[#0F2137] outline-none transition focus:border-[#009E5C] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="new-staff-role"
+                    className="block text-[12px] font-bold text-[#0F2137]"
+                  >
+                    দায়িত্বের রোল
+                  </label>
+                  <select
+                    id="new-staff-role"
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2.5 font-semibold text-[#0F2137] outline-none transition focus:border-[#009E5C] focus:bg-white"
+                  >
+                    {STAFF_ROLE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="new-staff-area"
+                    className="block text-[12px] font-bold text-[#0F2137]"
+                  >
+                    নির্ধারিত এরিয়া / সিটি জোন বা বুথ
+                  </label>
+                  <input
+                    id="new-staff-area"
+                    type="text"
+                    required
+                    value={newStaffArea}
+                    onChange={(e) => setNewStaffArea(e.target.value)}
+                    placeholder="যেমন: মিরপুর ১০ সিটি বুথ-০৩ কাউন্টার"
+                    className="mt-1 w-full rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2.5 font-semibold text-[#0F2137] outline-none transition focus:border-[#009E5C] focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <p className="mt-3.5 rounded-xl border border-[#EFE6D2] bg-[#FBF7EE] px-3 py-2 text-[11.5px] font-medium text-[#475569]">
+                অ্যাকাউন্ট তৈরি হলে তাৎক্ষণিকভাবে সক্রিয় হবে এবং অপরিবর্তনীয় অ্যাডমিন অডিট লগে রেকর্ড যুক্ত হবে।
+              </p>
+
+              <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#EFE6D2] pt-3.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAccountModalOpen(false)}
+                  className="cursor-pointer rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-4 py-2 text-[12.5px] font-bold text-[#475569]"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-xl bg-[#009E5C] px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:bg-[#00874E]"
+                >
+                  অ্যাকাউন্ট তৈরি করুন
                 </button>
               </div>
             </motion.form>

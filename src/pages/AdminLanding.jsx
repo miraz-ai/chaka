@@ -17,8 +17,8 @@ import {
   INITIAL_PAYMENT_RECEIPTS,
   INITIAL_QR_REGISTRY,
   INITIAL_RATING_APPEALS,
-  INITIAL_SMS_TICKETS,
   INITIAL_SOS_HISTORY,
+  INITIAL_STAFF_ACCOUNTS,
   INITIAL_ZONES,
   SIMULATED_ALERT_POOL,
   TRAFFIC_HOTSPOTS,
@@ -26,7 +26,9 @@ import {
   getScopedAlerts,
   getScopedSummary,
   getScopedZones,
+  loadStoredAdminRoleId,
   nowBnTime,
+  saveStoredAdminRoleId,
   toBn,
 } from '../components/admin/adminRbacData';
 
@@ -66,8 +68,10 @@ function AlponaCanvasPattern() {
  * Designed & developed by Afzal Hossain Miraz.
  */
 export default function AdminLanding({ onEnterAdmin }) {
-  const [activeTab, setActiveTab] = useState('map');
-  const [roleId, setRoleId] = useState('super_admin');
+  const [roleId, setRoleId] = useState(loadStoredAdminRoleId);
+  const [activeTab, setActiveTab] = useState(() =>
+    loadStoredAdminRoleId() === 'booth_operator' ? 'registration' : 'map'
+  );
 
   // Shared Operational State across all 6 Tabs & 12 Features
   const [zones] = useState(INITIAL_ZONES);
@@ -83,8 +87,8 @@ export default function AdminLanding({ onEnterAdmin }) {
   const [challans, setChallans] = useState(INITIAL_CHALLANS);
   const [paymentReceipts, setPaymentReceipts] = useState(INITIAL_PAYMENT_RECEIPTS);
   const [garages, setGarages] = useState(INITIAL_GARAGES);
-  const [smsTickets, setSmsTickets] = useState(INITIAL_SMS_TICKETS);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+  const [staffAccounts, setStaffAccounts] = useState(INITIAL_STAFF_ACCOUNTS);
 
   const simIndexRef = useRef(0);
   const [toast, setToast] = useState(null);
@@ -104,10 +108,9 @@ export default function AdminLanding({ onEnterAdmin }) {
         alerts,
         complaints,
         boothQueue,
-        challans,
-        smsTickets
+        challans
       ),
-    [role, zones, alerts, complaints, boothQueue, challans, smsTickets]
+    [role, zones, alerts, complaints, boothQueue, challans]
   );
 
   const showFeedback = useCallback((msg) => {
@@ -117,12 +120,13 @@ export default function AdminLanding({ onEnterAdmin }) {
   }, []);
 
   const appendAudit = useCallback(
-    (category, detail, customActor) => {
+    (category, detail, customActor, customActorRole) => {
       setAuditLogs((prev) => [
         {
           id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           time: nowBnTime(),
           actor: customActor || `${role.officer} (${role.shortBadge})`,
+          actorRole: customActorRole || role.id,
           category,
           detail,
         },
@@ -132,18 +136,20 @@ export default function AdminLanding({ onEnterAdmin }) {
     [role]
   );
 
-  // RBAC Role Switch (also logged to Audit Trail)
+  // RBAC Role Switch (persisted to chaka_admin_role & logged to Audit Trail)
   const handleRoleSwitch = useCallback(
     (nextRoleId) => {
       const nextRole = getRoleById(nextRoleId);
       setRoleId(nextRoleId);
+      saveStoredAdminRoleId(nextRoleId);
       if (nextRoleId === 'booth_operator') {
         setActiveTab('registration');
       }
       appendAudit(
         'রোল পরিবর্তন',
         `কমান্ড কনসোল ভিউ পরিবর্তন: ${nextRole.name} (${nextRole.scopeLabel})।`,
-        `${nextRole.officer} (${nextRole.shortBadge})`
+        `${nextRole.officer} (${nextRole.shortBadge})`,
+        nextRole.id
       );
       showFeedback(`সক্রিয় রোল: ${nextRole.name}`);
     },
@@ -290,9 +296,9 @@ export default function AdminLanding({ onEnterAdmin }) {
       );
       appendAudit(
         'সতর্কবার্তা SMS',
-        `১৬২৪৭ গেটওয়ে দিয়ে চালক ${target.puller} (${target.plate})-কে জোন সীমা লঙ্ঘনের সতর্কবার্তা পাঠানো হয়েছে।`
+        `চালক ${target.puller} (${target.plate})-কে জোন সীমা লঙ্ঘনের সতর্কবার্তা SMS পাঠানো হয়েছে।`
       );
-      showFeedback(`${target.plate}-কে ১৬২৪৭ সতর্ক SMS পাঠানো হয়েছে`);
+      showFeedback(`${target.plate}-কে সতর্ক SMS পাঠানো হয়েছে`);
     },
     [alerts, appendAudit, showFeedback]
   );
@@ -304,7 +310,7 @@ export default function AdminLanding({ onEnterAdmin }) {
 
       const echId = `ECH-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
       const isFirstTime = target.historyTag?.includes('১ম বার');
-      const fineAmount = isFirstTime ? 0 : 200;
+      const fineAmount = isFirstTime ? 0 : (fareRules.zoneViolationFine ?? 200);
       const ruleLabel = isFirstTime ? '১ম বার: শুধু সতর্ক SMS' : '২য়+ বার: অটো জরিমানা';
 
       setAlerts((prev) =>
@@ -359,7 +365,7 @@ export default function AdminLanding({ onEnterAdmin }) {
       );
       showFeedback(`ই-চালান ${echId} (৳${toBn(fineAmount)}) ইস্যু ও লেজারে যুক্ত হয়েছে`);
     },
-    [alerts, role.officer, appendAudit, showFeedback]
+    [alerts, role.officer, fareRules.zoneViolationFine, appendAudit, showFeedback]
   );
 
   const handleSimulateAlert = useCallback(() => {
@@ -453,6 +459,66 @@ export default function AdminLanding({ onEnterAdmin }) {
       );
     },
     [goldPullers, appendAudit, showFeedback]
+  );
+
+  /* ---------------------------------------------------------------- */
+  /*  Super Admin Governance — Central Staff Account Control          */
+  /* ---------------------------------------------------------------- */
+  const handleToggleStaffStatus = useCallback(
+    (staffId) => {
+      if (role.id !== 'super_admin') return;
+      const target = staffAccounts.find((acc) => acc.id === staffId);
+      if (!target) return;
+
+      const nextStatus = target.status === 'active' ? 'suspended' : 'active';
+      const prevLabel = target.status === 'active' ? 'সক্রিয়' : 'সাসপেন্ডেড';
+      const nextLabel = nextStatus === 'active' ? 'সক্রিয়' : 'সাসপেন্ডেড';
+
+      setStaffAccounts((prev) =>
+        prev.map((acc) => (acc.id === staffId ? { ...acc, status: nextStatus } : acc))
+      );
+      appendAudit(
+        'কেন্দ্রীয় অ্যাকাউন্ট নিয়ন্ত্রণ',
+        `স্টাফ অ্যাকাউন্ট ${target.name} (${target.roleLabel} • ${target.area}) স্ট্যাটাস "${prevLabel}" → "${nextLabel}" করা হয়েছে।`
+      );
+      showFeedback(
+        nextStatus === 'active'
+          ? `${target.name}-এর অ্যাকাউন্ট পুনরায় সক্রিয় করা হয়েছে ✓`
+          : `${target.name}-এর অ্যাকাউন্ট সাসপেন্ড করা হয়েছে`
+      );
+    },
+    [role.id, staffAccounts, appendAudit, showFeedback]
+  );
+
+  const handleCreateStaffAccount = useCallback(
+    ({ name, roleLabel, area }) => {
+      if (role.id !== 'super_admin') return;
+      const prefix =
+        roleLabel === 'DNCC অ্যাডমিন'
+          ? 'ADM-DNCC'
+          : roleLabel === 'DSCC অ্যাডমিন'
+          ? 'ADM-DSCC'
+          : 'OPR-BOOTH';
+      const seqNum = String(staffAccounts.length + 1).padStart(2, '0');
+      const code = `${prefix}-${seqNum}`;
+
+      const newAcc = {
+        id: `stf-${Date.now()}`,
+        code,
+        name: name.trim(),
+        roleLabel,
+        area: area.trim(),
+        status: 'active',
+      };
+
+      setStaffAccounts((prev) => [newAcc, ...prev]);
+      appendAudit(
+        'নতুন স্টাফ অ্যাকাউন্ট',
+        `DTCA সুপার অ্যাডমিন কর্তৃক নতুন অ্যাকাউন্ট তৈরি: ${newAcc.name} (${newAcc.code} • ${newAcc.roleLabel} • ${newAcc.area}) — স্ট্যাটাস: সক্রিয়।`
+      );
+      showFeedback(`নতুন অ্যাকাউন্ট তৈরি হয়েছে: ${newAcc.name} (${newAcc.roleLabel}) ✓`);
+    },
+    [role.id, staffAccounts.length, appendAudit, showFeedback]
   );
 
   /* ---------------------------------------------------------------- */
@@ -707,21 +773,40 @@ export default function AdminLanding({ onEnterAdmin }) {
   /*  Tab 5 Actions — Fare Rules, Challan Settle, Payments & Garages  */
   /* ---------------------------------------------------------------- */
   const handleUpdateFareRules = useCallback(
-    ({ baseFare, perKmRate }) => {
+    ({ baseFare, perKmRate, zoneViolationFine }) => {
+      if (role.id !== 'super_admin') return;
+      const prevBase = fareRules.baseFare;
+      const prevKm = fareRules.perKmRate;
+      const prevFine = fareRules.zoneViolationFine ?? 200;
+      const nextFine = zoneViolationFine ?? prevFine;
+
       setFareRules((prev) => ({
         ...prev,
         baseFare,
         perKmRate,
+        zoneViolationFine: nextFine,
         lastUpdatedBy: `${role.officer} (${role.shortBadge})`,
         lastUpdatedAt: `এইমাত্র (${nowBnTime()})`,
       }));
+
+      // Update live unpaid standard 2nd-offense zone-violation challans across the tab
+      if (nextFine !== prevFine) {
+        setChallans((prev) =>
+          prev.map((ch) =>
+            !ch.paid && ch.offenseCount === 2 ? { ...ch, amount: nextFine } : ch
+          )
+        );
+      }
+
       appendAudit(
-        'সরকারি ভাড়া আপডেট',
-        `সরকারি ভাড়ার হার হালনাগাদ: বেস ভাড়া ৳${toBn(baseFare)}, প্রতি কিমি ৳${toBn(perKmRate)} (ওয়েব-QR ও ১৬২৪৭-এ সিঙ্কড)।`
+        'DTCA ভাড়া ও জরিমানা নীতি',
+        `গ্লোবাল নীতি কার্যকর: সর্বনিম্ন ভাড়া ৳${toBn(prevBase)} → ৳${toBn(baseFare)}, প্রতি কিমি ভাড়া ৳${toBn(prevKm)} → ৳${toBn(perKmRate)}, জোন ভঙ্গের জরিমানা ৳${toBn(prevFine)} → ৳${toBn(nextFine)}।`
       );
-      showFeedback(`নতুন ভাড়া (বেস ৳${toBn(baseFare)} + ৳${toBn(perKmRate)}/কিমি) পাবলিশ হয়েছে ✓`);
+      showFeedback(
+        `DTCA গ্লোবাল নীতি কার্যকর হয়েছে (ভাড়া ৳${toBn(baseFare)} + ৳${toBn(perKmRate)}/কিমি • জরিমানা ৳${toBn(nextFine)}) ✓`
+      );
     },
-    [role, appendAudit, showFeedback]
+    [role, fareRules, appendAudit, showFeedback]
   );
 
   const handleSettleChallan = useCallback(
@@ -790,33 +875,14 @@ export default function AdminLanding({ onEnterAdmin }) {
   );
 
   /* ---------------------------------------------------------------- */
-  /*  Tab 6 Actions — 16247 Button-Phone SMS Reply & Voice Pack Sync  */
+  /*  Tab 6 Action — Bangla Voice Prompt Pack Broadcast               */
   /* ---------------------------------------------------------------- */
-  const handleReplySmsTicket = useCallback(
-    (ticketId, label, replyText) => {
-      const target = smsTickets.find((t) => t.id === ticketId);
-      if (!target || target.replied) return;
-
-      setSmsTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketId ? { ...t, replied: true, replyText } : t
-        )
-      );
-      appendAudit(
-        '১৬২৪৭ বাটন ফোন SMS',
-        `টিকেট ${ticketId} (${target.phone})-এ "${label}" টেমপ্লেট উত্তর পাঠানো হয়েছে।`
-      );
-      showFeedback(`১৬২৪৭ SMS উত্তর পাঠানো হয়েছে (${target.phone})`);
-    },
-    [smsTickets, appendAudit, showFeedback]
-  );
-
   const handleSyncVoicePack = useCallback(() => {
     appendAudit(
       'বাংলা ভয়েস প্যাক',
-      'বাংলা ভয়েস প্রম্পট প্যাক v2.4 (৪৮টি অডিও ক্লিপ) ১৬২৪৭ IVR ও চালক অ্যাপে ব্রডকাস্ট সম্পন্ন।'
+      'বাংলা ভয়েস প্রম্পট প্যাক v2.4 (৪৮টি অডিও ক্লিপ) চালক অ্যাপে ব্রডকাস্ট সম্পন্ন।'
     );
-    showFeedback('বাংলা ভয়েস প্রম্পট প্যাক v2.4 সিঙ্ক সম্পন্ন ✓');
+    showFeedback('বাংলা ভয়েস প্রম্পট প্যাক v2.4 ব্রডকাস্ট সম্পন্ন ✓');
   }, [appendAudit, showFeedback]);
 
   const contextValue = useMemo(
@@ -883,8 +949,8 @@ export default function AdminLanding({ onEnterAdmin }) {
                 challans={challans}
                 paymentReceipts={paymentReceipts}
                 garages={garages}
-                smsTickets={smsTickets}
                 auditLogs={auditLogs}
+                staffAccounts={staffAccounts}
                 onClaimAlert={handleClaimAlert}
                 onDispatchSosAlert={handleDispatchSosAlert}
                 onCallSosAlert={handleCallSosAlert}
@@ -894,6 +960,8 @@ export default function AdminLanding({ onEnterAdmin }) {
                 onSimulateAlert={handleSimulateAlert}
                 onReassignOfficer={handleReassignOfficer}
                 onToggleGoldPass={handleToggleGoldPass}
+                onToggleStaffStatus={handleToggleStaffStatus}
+                onCreateStaffAccount={handleCreateStaffAccount}
                 onDispatchSos={handleDispatchSosAlert}
                 onResolveSos={handleResolveSos}
                 onUpdateComplaintStatus={handleUpdateComplaintStatus}
@@ -907,8 +975,8 @@ export default function AdminLanding({ onEnterAdmin }) {
                 onSettleChallan={handleSettleChallan}
                 onReconcilePayments={handleReconcilePayments}
                 onToggleGaragePermit={handleToggleGaragePermit}
-                onReplySmsTicket={handleReplySmsTicket}
                 onSyncVoicePack={handleSyncVoicePack}
+                onShowFeedback={showFeedback}
               />
             </AnimatePresence>
           </main>

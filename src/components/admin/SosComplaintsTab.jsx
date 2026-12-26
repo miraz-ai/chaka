@@ -12,7 +12,8 @@ import {
   Ban,
 } from 'lucide-react';
 import { FolkCornerAccent, LivePulse } from '../landing/primitives';
-import { isZoneInRoleScope, toBn } from './adminRbacData';
+import GovernanceReadOnlyBadge from './GovernanceReadOnlyBadge';
+import { getScopedAlerts, isZoneInRoleScope, toBn } from './adminRbacData';
 
 const CARD_CLS =
   'relative overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] shadow-[0_4px_24px_-10px_rgba(120,85,20,0.08)]';
@@ -37,6 +38,7 @@ export default function SosComplaintsTab({
 }) {
   const [catFilter, setCatFilter] = useState('সব');
   const p = role.permissions;
+  const isGovernance = role.id === 'super_admin';
 
   const zoneMap = useMemo(() => {
     const m = {};
@@ -46,10 +48,16 @@ export default function SosComplaintsTab({
     return m;
   }, [zones]);
 
-  // Live SOS alerts from shared alerts state (always visible across roles!)
+  // Live SOS alerts filtered strictly by active role jurisdiction
   const liveSosAlerts = useMemo(
-    () => alerts.filter((a) => a.kind === 'sos'),
-    [alerts]
+    () => getScopedAlerts(role, alerts, zones).filter((a) => a.kind === 'sos'),
+    [role, alerts, zones]
+  );
+
+  // Scoped resolved SOS history filtered by role jurisdiction
+  const visibleSosHistory = useMemo(
+    () => sosHistory.filter((h) => isZoneInRoleScope(zoneMap[h.zoneId], role)),
+    [sosHistory, zoneMap, role]
   );
 
   // Scoped passenger complaints filtered by role & selected category
@@ -140,7 +148,9 @@ export default function SosComplaintsTab({
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-rose-200/70 pt-3.5">
-                  {p.respondSos ? (
+                  {isGovernance ? (
+                    <GovernanceReadOnlyBadge className="py-1.5" />
+                  ) : p.respondSos ? (
                     <>
                       <motion.button
                         type="button"
@@ -188,7 +198,7 @@ export default function SosComplaintsTab({
           })}
 
           {/* Recent Resolved SOS History Card */}
-          {sosHistory.map((hist) => (
+          {visibleSosHistory.map((hist) => (
             <div
               key={hist.id}
               className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#FECDD3]/80 bg-[#FFF1F2]/65 p-5"
@@ -308,7 +318,14 @@ export default function SosComplaintsTab({
 
                 {/* Status Dropdown -> triggers Bangla SMS & Audit Log */}
                 <div className="flex shrink-0 items-center gap-2">
-                  {p.triageComplaints ? (
+                  {isGovernance ? (
+                    <div className="flex flex-col items-start gap-1 sm:items-end">
+                      <span className="text-[11px] font-bold text-[#0F172A]">
+                        বর্তমান স্ট্যাটাস: {cmp.status}
+                      </span>
+                      <GovernanceReadOnlyBadge />
+                    </div>
+                  ) : p.triageComplaints ? (
                     <div className="flex flex-col items-start sm:items-end">
                       <label
                         htmlFor={`cmp-status-${cmp.id}`}
@@ -408,6 +425,8 @@ export default function SosComplaintsTab({
                         ? 'আপিল মঞ্জুর (স্পাইক বাতিল ও স্কোর সুরক্ষিত)'
                         : 'আপিল নামঞ্জুর'}
                     </span>
+                  ) : isGovernance ? (
+                    <GovernanceReadOnlyBadge />
                   ) : p.reviewAppeals ? (
                     <div className="flex w-full items-center gap-2">
                       <motion.button
@@ -431,7 +450,7 @@ export default function SosComplaintsTab({
                     </div>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FFFCF5] px-3 py-1.5 text-[11.5px] font-semibold text-[#475569]/70">
-                      <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> রোল লকড (সিটি/সুপার অ্যাডমিন)
+                      <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> রোল লকড (সিটি অ্যাডমিন)
                     </span>
                   )}
                 </div>

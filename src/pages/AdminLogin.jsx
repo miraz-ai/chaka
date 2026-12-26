@@ -24,45 +24,65 @@ import {
   FolkMotif,
   RealisticQrSvg,
 } from '../components/landing/primitives';
+import {
+  loadStoredAdminRoleId,
+  saveStoredAdminRoleId,
+} from '../components/admin/adminRbacData';
 
 const EASE = [0.22, 1, 0.36, 1];
 
 const ADMIN_ROLES = [
   {
-    id: 'city_admin',
-    label: 'সিটি অ্যাডমিন',
-    deptTag: 'DNCC · DSCC প্রশাসন',
+    id: 'super_admin',
+    label: 'সুপার অ্যাডমিন (DTCA / কেন্দ্রীয় কর্তৃপক্ষ)',
+    shortLabel: 'সুপার অ্যাডমিন (DTCA)',
+    deptTag: 'DTCA কেন্দ্রীয় কর্তৃপক্ষ • Tasmin Sanjida (DNCC + DSCC)',
     subtitle:
-      'ঢাকা উত্তর ও দক্ষিণ সিটি কর্পোরেশনের নিবন্ধন, জোন নীতি, ভাড়া হার ও ই-চালান নিয়ন্ত্রণ',
-    idLabel: 'প্রশাসনিক ইমেইল অথবা কর্মকর্তা আইডি',
+      'Tasmin Sanjida (DNCC + DSCC) — সমগ্র ঢাকা নেটওয়ার্কের কেন্দ্রীয় গভর্নেন্স পর্যবেক্ষণ (Read-Only) ও অপরিবর্তনীয় অডিট রিভিউ',
+    idLabel: 'DTCA সুপার অ্যাডমিন ইমেইল অথবা আইডি',
+    placeholder: 'tasmin.sanjida@dtca.gov.bd / DTCA-SA-01',
+    sampleId: 'tasmin.sanjida@dtca.gov.bd',
+    scopeNote:
+      'প্রবেশাধিকার: কেন্দ্রীয় গভর্নেন্স মোড (Read-Only) ও অপরিবর্তনীয় টাইমস্ট্যাম্পড অডিট লগ (দৈনন্দিন অপারেশন সিটি অ্যাডমিন ও বুথ অপারেটরের এখতিয়ার)',
+  },
+  {
+    id: 'dncc_admin',
+    label: 'DNCC অ্যাডমিন - উত্তর সিটি',
+    shortLabel: 'DNCC অ্যাডমিন - উত্তর সিটি',
+    deptTag: 'ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)',
+    subtitle:
+      'DNCC জোনসমূহের (মোহাম্মদপুর–আদাবর, মিরপুর ১০–১১) নিবন্ধন অনুমোদন, লাইভ ম্যাপ, SOS ও ই-চালান পরিচালনা',
+    idLabel: 'DNCC প্রশাসনিক ইমেইল অথবা কর্মকর্তা আইডি',
     placeholder: 'admin@dncc.gov.bd / EMP-DNCC-042',
     sampleId: 'admin@dncc.gov.bd',
     scopeNote:
-      'প্রবেশাধিকার: উভয় কর্পোরেশনের সকল জোন, সরকারি ভাড়া নীতি, কর্মকর্তা অনুমোদন ও পূর্ণ অডিট লগ',
+      'প্রবেশাধিকার: DNCC আঞ্চলিক লাইভ ম্যাপ, জোন ও অফিসার, ৯৯৯ SOS ও অভিযোগ ট্রায়াজ এবং চূড়ান্ত QR প্লেট অনুমোদন',
   },
   {
-    id: 'monitoring_cell',
-    label: 'মনিটরিং সেল',
-    deptTag: 'লাইভ রুট ও ভাড়া তদারকি',
+    id: 'dscc_admin',
+    label: 'DSCC অ্যাডমিন - দক্ষিণ সিটি',
+    shortLabel: 'DSCC অ্যাডমিন - দক্ষিণ সিটি',
+    deptTag: 'ঢাকা দক্ষিণ সিটি কর্পোরেশন (DSCC)',
     subtitle:
-      'অনুমোদিত করিডোর পর্যবেক্ষণ, সরকারি ভাড়া স্থিতিশীলতা ও জোন বর্ডার লঙ্ঘন তদারকি ডেস্ক',
-    idLabel: 'মনিটরিং সেল ইমেইল অথবা ডেস্ক আইডি',
-    placeholder: 'monitor@chaka.gov.bd / MON-204',
-    sampleId: 'monitor@chaka.gov.bd',
+      'DSCC জোনসমূহের (ধানমন্ডি–কলাবাগান) নিবন্ধন অনুমোদন, লাইভ ম্যাপ, SOS ও ই-চালান পরিচালনা',
+    idLabel: 'DSCC প্রশাসনিক ইমেইল অথবা কর্মকর্তা আইডি',
+    placeholder: 'admin@dscc.gov.bd / EMP-DSCC-019',
+    sampleId: 'admin@dscc.gov.bd',
     scopeNote:
-      'প্রবেশাধিকার: লাইভ GPS জোন ম্যাপ, রুট ও ভাড়া অ্যালার্ট, QR ক্লোন শনাক্তকরণ ও ই-চালান প্রস্তাবনা',
+      'প্রবেশাধিকার: DSCC আঞ্চলিক লাইভ ম্যাপ, জোন ও অফিসার, ৯৯৯ SOS ও অভিযোগ ট্রায়াজ এবং চূড়ান্ত QR প্লেট অনুমোদন',
   },
   {
-    id: 'sos_security',
-    label: 'SOS ও নিরাপত্তা',
-    deptTag: 'জরুরি ৯৯৯ ও অভিযোগ সেল',
+    id: 'booth_operator',
+    label: 'বুথ অপারেটর',
+    shortLabel: 'বুথ অপারেটর',
+    deptTag: 'সিটি কর্পোরেশন সহায়তা বুথ ডেস্ক',
     subtitle:
-      '৯৯৯ জরুরি SOS ডিসপ্যাচ, যাত্রী অভিযোগ সেল (#CHK) তদন্ত ও মাঠপর্যায়ের অফিসার সমন্বয়',
-    idLabel: 'নিরাপত্তা সেল ইমেইল অথবা অপারেটর আইডি',
-    placeholder: 'sos@chaka.gov.bd / SOS-999-12',
-    sampleId: 'sos@chaka.gov.bd',
+      'কাউন্টার বুথে চালক ও রিকশা NID নিবন্ধন আবেদন এন্ট্রি, প্রাথমিক যাচাই এবং সিটি অ্যাডমিনে প্রেরণ',
+    idLabel: 'বুথ অপারেটর ইমেইল অথবা ডেস্ক আইডি',
+    placeholder: 'booth02@chaka.gov.bd / BOOTH-02',
+    sampleId: 'booth02@chaka.gov.bd',
     scopeNote:
-      'প্রবেশাধিকার: ৯৯৯ জরুরি SOS কিউ, ডিউটি অফিসার ডিসপ্যাচ, গোপন অভিযোগ নিষ্পত্তি ও ১৬২৪৭ SMS রিলে',
+      'প্রবেশাধিকার: শুধুমাত্র নিবন্ধন ও QR বুথ কিউ (লাইভ ম্যাপ, জোন, SOS, ই-চালান ও অডিট ও ব্রডকাস্ট সংরক্ষিত)',
   },
 ];
 
@@ -464,7 +484,7 @@ function DhakaCorridorStage({ activeRole }) {
       {/* Active Role Context Strip inside Stage Footer */}
       <div className="mt-3 flex items-center justify-between text-[12px] text-[#526071]">
         <span>নির্বাচিত ডেস্ক: {activeRole.deptTag}</span>
-        <span className="font-medium text-[#007A47]">১৬২৪৭ SMS সচল</span>
+        <span className="font-medium text-[#007A47]">২৪/৭ মনিটরিং সচল</span>
       </div>
     </div>
   );
@@ -476,7 +496,7 @@ function DhakaCorridorStage({ activeRole }) {
  * `#009E5C` emerald accent, and `Hind Siliguri` + `Plus Jakarta Sans`.
  */
 export default function AdminLogin() {
-  const [roleId, setRoleId] = useState(ADMIN_ROLES[0].id);
+  const [roleId, setRoleId] = useState(loadStoredAdminRoleId);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -488,11 +508,13 @@ export default function AdminLogin() {
 
   const handleSelectRole = (nextRole) => {
     setRoleId(nextRole.id);
+    saveStoredAdminRoleId(nextRole.id);
     setNotice(null);
   };
 
   const completeNavigation = (mode = 'form') => {
     setSubmitting(true);
+    saveStoredAdminRoleId(activeRole.id);
     try {
       localStorage.setItem(
         'chaka_admin_session',
@@ -660,15 +682,15 @@ export default function AdminLogin() {
                   </AnimatePresence>
                 </div>
 
-                {/* 3 Official Admin Roles Segmented Control (Zero Garage Role) */}
+                {/* 4 Standardized Admin RBAC Profiles (3 Core Roles, Zero Duty Officer / Garage) */}
                 <div className="mt-4">
                   <span className="mb-1.5 block text-[12px] font-medium text-[#526071]">
-                    দায়িত্বের বিভাগ নির্বাচন করুন
+                    প্রশাসনিক প্রোফাইল নির্বাচন করুন
                   </span>
                   <div
                     role="tablist"
-                    aria-label="প্রশাসনিক বিভাগ"
-                    className="grid grid-cols-3 gap-1 rounded-xl border border-[#E6DEC8] bg-[#F6F2E9] p-1"
+                    aria-label="প্রশাসনিক প্রোফাইল"
+                    className="grid grid-cols-1 gap-1.5 rounded-xl border border-[#E6DEC8] bg-[#F6F2E9] p-1.5 sm:grid-cols-2"
                   >
                     {ADMIN_ROLES.map((r) => {
                       const active = roleId === r.id;
@@ -679,7 +701,7 @@ export default function AdminLogin() {
                           role="tab"
                           aria-selected={active}
                           onClick={() => handleSelectRole(r)}
-                          className={`relative cursor-pointer rounded-lg px-2 py-2 text-center text-[12px] font-medium transition-colors ${
+                          className={`relative cursor-pointer rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors sm:text-center ${
                             active
                               ? 'text-[#0F2137]'
                               : 'text-[#64748B] hover:text-[#0F2137]'
@@ -692,7 +714,9 @@ export default function AdminLogin() {
                               className="pointer-events-none absolute inset-0 rounded-lg border border-[#E2D9C5] bg-white shadow-[0_1px_2px_rgba(15,33,55,0.06)]"
                             />
                           )}
-                          <span className="relative z-10 whitespace-nowrap">{r.label}</span>
+                          <span className="relative z-10 block truncate" title={r.label}>
+                            {r.shortLabel}
+                          </span>
                         </button>
                       );
                     })}

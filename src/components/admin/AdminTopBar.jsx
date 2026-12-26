@@ -81,7 +81,7 @@ export default function AdminTopBar({
           type="button"
           onMouseEnter={() => setBrandHovered(true)}
           onMouseLeave={() => setBrandHovered(false)}
-          onClick={() => onSelectTab('map')}
+          onClick={() => onSelectTab(role.id === 'booth_operator' ? 'registration' : 'map')}
           className="group relative z-10 flex shrink-0 cursor-pointer items-center pl-1 pr-1.5 text-left"
         >
           <motion.span
@@ -412,14 +412,6 @@ export default function AdminTopBar({
               </button>
             </>
           )}
-
-          <button
-            type="button"
-            onClick={() => onSelectTab('sms_audit')}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 font-bold text-amber-900 ring-1 ring-amber-200/80 transition hover:bg-amber-100/70"
-          >
-            <span>১৬২৪৭ কিউ: {toBn(summary.smsQueue)}</span>
-          </button>
         </div>
       </motion.div>
     </header>

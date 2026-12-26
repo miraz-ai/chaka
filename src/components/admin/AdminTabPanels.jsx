@@ -9,7 +9,7 @@ import SmsAuditTab from './SmsAuditTab';
 import { isTabRestrictedForRole } from './adminRbacData';
 
 const EASE = [0.22, 1, 0.36, 1];
-const BOOTH_RESTRICTED_TABS = new Set(['map', 'zones', 'sos', 'challan']);
+const BOOTH_RESTRICTED_TABS = new Set(['map', 'zones', 'sos', 'challan', 'sms_audit']);
 
 function BoothRestrictedScreen({ onReturnToRegistration }) {
   return (
@@ -41,7 +41,7 @@ function BoothRestrictedScreen({ onReturnToRegistration }) {
         </h2>
 
         <p className="mx-auto mt-2.5 max-w-[420px] text-[14px] leading-relaxed text-[#475569]">
-          আপনার বর্তমান রোল (বুথ ও ১৬২৪৭ অপারেটর)-এর জন্য এই সেকশনটি দেখার অনুমতি নেই। নিরাপত্তার স্বার্থে শহরের লাইভ ম্যাপ, জোন ও SOS ডেটা শুধু অনুমোদিত কর্মকর্তা ও অ্যাডমিনদের জন্য সংরক্ষিত।
+          আপনার বর্তমান রোল (বুথ অপারেটর)-এর জন্য এই সেকশনটি দেখার অনুমতি নেই। নিরাপত্তার স্বার্থে শহরের লাইভ ম্যাপ, জোন, SOS, ই-চালান ও অডিট ডেটা শুধু অনুমোদিত কর্মকর্তা ও অ্যাডমিনদের জন্য সংরক্ষিত।
         </p>
 
         <div className="mt-7 flex justify-center">
@@ -84,8 +84,8 @@ export default function AdminTabPanels({
   challans,
   paymentReceipts,
   garages,
-  smsTickets,
   auditLogs,
+  staffAccounts,
   onClaimAlert,
   onDispatchSosAlert,
   onCallSosAlert,
@@ -95,6 +95,8 @@ export default function AdminTabPanels({
   onSimulateAlert,
   onReassignOfficer,
   onToggleGoldPass,
+  onToggleStaffStatus,
+  onCreateStaffAccount,
   onDispatchSos,
   onResolveSos,
   onUpdateComplaintStatus,
@@ -108,8 +110,8 @@ export default function AdminTabPanels({
   onSettleChallan,
   onReconcilePayments,
   onToggleGaragePermit,
-  onReplySmsTicket,
   onSyncVoicePack,
+  onShowFeedback,
 }) {
   const isBoothRestricted =
     role.id === 'booth_operator' &&
@@ -157,8 +159,11 @@ export default function AdminTabPanels({
               officers={officers}
               alerts={alerts}
               goldPullers={goldPullers}
+              staffAccounts={staffAccounts}
               onReassignOfficer={onReassignOfficer}
               onToggleGoldPass={onToggleGoldPass}
+              onToggleStaffStatus={onToggleStaffStatus}
+              onCreateStaffAccount={onCreateStaffAccount}
             />
           )}
 
@@ -209,11 +214,9 @@ export default function AdminTabPanels({
           {activeTab === 'sms_audit' && (
             <SmsAuditTab
               role={role}
-              zones={zones}
-              smsTickets={smsTickets}
               auditLogs={auditLogs}
-              onReplySmsTicket={onReplySmsTicket}
               onSyncVoicePack={onSyncVoicePack}
+              onShowFeedback={onShowFeedback}
             />
           )}
         </>

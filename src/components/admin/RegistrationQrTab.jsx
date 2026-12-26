@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { FolkCornerAccent, RealisticQrSvg } from '../landing/primitives';
+import GovernanceReadOnlyBadge from './GovernanceReadOnlyBadge';
 import { isZoneInRoleScope, toBn } from './adminRbacData';
 
 const CARD_CLS =
@@ -60,11 +61,13 @@ export default function RegistrationQrTab({
   onReissueQr,
 }) {
   const p = role.permissions;
+  const isGovernance = role.id === 'super_admin';
 
-  // Exclusively accessible to booth_operator, super_admin, and city_admin (dncc_admin / dscc_admin)
+  // Exclusively accessible to booth_operator and city_admin (dncc_admin / dscc_admin) — locked in Read-Only mode for super_admin
   const canCreateApplication =
+    !isGovernance &&
     Boolean(p.boothVerifyRegistration) &&
-    ['booth_operator', 'super_admin', 'dncc_admin', 'dscc_admin', 'city_admin'].includes(role.id);
+    ['booth_operator', 'dncc_admin', 'dscc_admin', 'city_admin'].includes(role.id);
 
   const zoneMap = useMemo(() => {
     const m = {};
@@ -168,10 +171,12 @@ export default function RegistrationQrTab({
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-semibold text-[#475569]">
               RBAC নিয়ম: <b className="text-[#0F172A]">বুথ অপারেটর</b> আবেদন এন্ট্রি ও যাচাই করেন →{' '}
-              <b className="text-[#059669]">সিটি/সুপার অ্যাডমিন</b> চূড়ান্ত অনুমোদন দেন
+              <b className="text-[#059669]">সিটি অ্যাডমিন (DNCC/DSCC)</b> চূড়ান্ত অনুমোদন দেন
             </div>
 
-            {canCreateApplication ? (
+            {isGovernance ? (
+              <GovernanceReadOnlyBadge className="py-2" />
+            ) : canCreateApplication ? (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.97 }}
@@ -183,7 +188,7 @@ export default function RegistrationQrTab({
               </motion.button>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2 text-[11.5px] font-semibold text-[#475569]/70">
-                <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> নতুন নিবন্ধন লকড (বুথ/অ্যাডমিন)
+                <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> নতুন নিবন্ধন লকড
               </span>
             )}
           </div>
@@ -265,7 +270,7 @@ export default function RegistrationQrTab({
                   </div>
                 </div>
 
-                {/* RBAC-Gated Workflow Actions (Final approval strictly City Admin / Super Admin) */}
+                {/* RBAC-Gated Workflow Actions (Final approval strictly City Admin DNCC/DSCC; Read-Only for Super Admin) */}
                 <div className="mt-4 border-t border-[#EFE6D2] pt-3">
                   {app.stage === 'approved' ? (
                     <span className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2 text-[12px] font-bold text-[#059669] ring-1 ring-emerald-200">
@@ -276,6 +281,8 @@ export default function RegistrationQrTab({
                     <span className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-50 py-2 text-[12px] font-bold text-[#DC2626] ring-1 ring-rose-200">
                       <Ban className="h-3.5 w-3.5" /> আবেদন বাতিলকৃত
                     </span>
+                  ) : isGovernance ? (
+                    <GovernanceReadOnlyBadge className="w-full py-2" />
                   ) : app.stage === 'pending_booth' && !p.finalApproveRegistration ? (
                     p.boothVerifyRegistration ? (
                       <motion.button
@@ -289,7 +296,7 @@ export default function RegistrationQrTab({
                       </motion.button>
                     ) : (
                       <span className="flex w-full items-center justify-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FFFCF5] py-2 text-[11.5px] font-semibold text-[#475569]/70">
-                        <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> রোল লকড (বুথ/অ্যাডমিন প্রয়োজন)
+                        <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> রোল লকড
                       </span>
                     )
                   ) : p.finalApproveRegistration ? (
@@ -315,11 +322,11 @@ export default function RegistrationQrTab({
                     </div>
                   ) : (
                     <span
-                      title="চূড়ান্ত অনুমোদনের ক্ষমতা শুধুমাত্র সিটি/সুপার অ্যাডমিনের"
+                      title="চূড়ান্ত অনুমোদনের ক্ষমতা শুধুমাত্র সিটি অ্যাডমিনের (DNCC/DSCC)"
                       className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E8DEC8] bg-[#FFFCF5] py-2 text-[11.5px] font-semibold text-amber-950"
                     >
                       <Lock className="h-3.5 w-3.5 text-[#F59E0B]" />
-                      বুথ যাচাই সম্পন্ন • অ্যাডমিন অনুমোদনের অপেক্ষায়
+                      বুথ যাচাই সম্পন্ন • সিটি অ্যাডমিন অনুমোদনের অপেক্ষায়
                     </span>
                   )}
                 </div>
@@ -346,7 +353,9 @@ export default function RegistrationQrTab({
             </h2>
           </div>
 
-          {p.issueRevokeQr ? (
+          {isGovernance ? (
+            <GovernanceReadOnlyBadge className="py-2" />
+          ) : p.issueRevokeQr ? (
             <motion.button
               type="button"
               whileTap={{ scale: 0.97 }}
@@ -358,7 +367,7 @@ export default function RegistrationQrTab({
             </motion.button>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2 text-[11.5px] font-semibold text-[#475569]/70">
-              <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> প্লেট ইস্যু লকড (সিটি/সুপার অ্যাডমিন)
+              <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> প্লেট ইস্যু লকড (সিটি অ্যাডমিন)
             </span>
           )}
         </div>
@@ -426,7 +435,9 @@ export default function RegistrationQrTab({
                       </span>
                     </td>
                     <td className="py-3.5 pl-3 text-right">
-                      {!p.issueRevokeQr ? (
+                      {isGovernance ? (
+                        <GovernanceReadOnlyBadge />
+                      ) : !p.issueRevokeQr ? (
                         <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]/70">
                           <Lock className="h-3 w-3 text-[#F59E0B]" /> রোল লকড
                         </span>
@@ -633,7 +644,7 @@ export default function RegistrationQrTab({
                 <div className="rounded-xl border border-[#EFE6D2] bg-[#FBF7EE] px-3.5 py-2.5 text-[11.5px] text-[#475569]">
                   প্রাথমিক স্ট্যাটাস:{' '}
                   <b className="text-amber-900">বুথ যাচাই বাকি</b> • চূড়ান্ত QR প্লেট অনুমোদন শুধুমাত্র{' '}
-                  <b className="text-[#059669]">সিটি/সুপার অ্যাডমিন</b> প্রদান করবেন।
+                  <b className="text-[#059669]">সিটি অ্যাডমিন (DNCC/DSCC)</b> প্রদান করবেন।
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 border-t border-[#EFE6D2] pt-3.5">

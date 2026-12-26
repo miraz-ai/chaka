@@ -14,46 +14,47 @@ export const ADMIN_TABS = [
   { id: 'sos', label: 'SOS ও অভিযোগ', shortDesc: '৯৯৯ + পরিবার SOS ডিসপ্যাচ, যাত্রী অভিযোগ ট্রায়াজ ও রেটিং আপিল' },
   { id: 'registration', label: 'নিবন্ধন ও QR', shortDesc: 'সিটি বুথ NID অনবোর্ডিং এবং টেম্পার-প্রুফ QR ইস্যু ও ক্লোন রিভোক' },
   { id: 'challan', label: 'ই-চালান ও ভাড়া', shortDesc: 'সরকারি ভাড়া চার্ট, অটো ই-চালান, পেমেন্ট রিকনসিলিয়েশন ও গ্যারেজ জবাবদিহিতা' },
-  { id: 'sms_audit', label: 'SMS ও অডিট', shortDesc: '১৬২৪৭ বাটন ফোন হেল্পলাইন কিউ ও অপরিবর্তনীয় টাইমস্ট্যাম্পড অডিট লগ' },
+  { id: 'sms_audit', label: 'অডিট ও ব্রডকাস্ট', shortDesc: 'বাংলা ভয়েস প্রম্পট প্যাক ব্রডকাস্ট ও অপরিবর্তনীয় টাইমস্ট্যাম্পড অডিট লগ' },
 ];
 
 export const RBAC_ROLES = [
   {
     id: 'super_admin',
-    name: 'সুপার অ্যাডমিন (DNCC + DSCC)',
-    shortBadge: 'সুপার অ্যাডমিন • DNCC + DSCC',
+    name: 'সুপার অ্যাডমিন (DTCA / কেন্দ্রীয় কর্তৃপক্ষ)',
+    shortBadge: 'সুপার অ্যাডমিন (DTCA)',
     officer: 'Tasmin Sanjida',
-    scopeLabel: 'সমগ্র ঢাকা নেটওয়ার্ক (DNCC ও DSCC-এর সব জোন)',
+    scopeLabel: 'সমগ্র ঢাকা নেটওয়ার্ক • কেন্দ্রীয় গভর্নেন্স ও অডিট পর্যবেক্ষণ (Read-Only)',
     shift: 'সুপার অ্যাডমিন • ২৪/৭ কমান্ড',
     corpFilter: 'ALL',
     zoneFilter: null,
+    isGovernanceReadOnly: true,
     badgeTone: 'bg-emerald-50 text-emerald-900 border-emerald-300/80',
     dotColor: '#059669',
     permissions: {
       viewMap: true,
-      manageZones: true,
-      appointOfficers: true,
-      manageGoldPass: true,
-      respondSos: true,
-      triageComplaints: true,
-      reviewAppeals: true,
-      claimAlerts: true,
-      sendWarningSms: true,
-      boothVerifyRegistration: true,
-      finalApproveRegistration: true,
-      issueRevokeQr: true,
-      issueSpotChallan: true,
-      editFares: true,
-      reconcilePayments: true,
-      manageGarages: true,
-      manageSms16247: true,
+      manageZones: false,
+      appointOfficers: false,
+      manageGoldPass: false,
+      respondSos: false,
+      triageComplaints: false,
+      reviewAppeals: false,
+      claimAlerts: false,
+      sendWarningSms: false,
+      boothVerifyRegistration: false,
+      finalApproveRegistration: false,
+      issueRevokeQr: false,
+      issueSpotChallan: false,
+      editFares: false,
+      reconcilePayments: false,
+      manageGarages: false,
+      broadcastVoicePack: false,
       viewFullAudit: true,
     },
   },
   {
     id: 'dncc_admin',
-    name: 'DNCC অ্যাডমিন',
-    shortBadge: 'DNCC অ্যাডমিন • উত্তর সিটি',
+    name: 'DNCC অ্যাডমিন - উত্তর সিটি',
+    shortBadge: 'DNCC অ্যাডমিন - উত্তর সিটি',
     officer: 'ফারহানা ইয়াসমিন (DNCC নির্বাহী)',
     scopeLabel: 'DNCC জোনসমূহ (মোহাম্মদপুর–আদাবর, মিরপুর ১০–১১)',
     shift: 'সকাল ৮টা–৪টা • DNCC আঞ্চলিক কন্ট্রোল',
@@ -75,17 +76,17 @@ export const RBAC_ROLES = [
       finalApproveRegistration: true,
       issueRevokeQr: true,
       issueSpotChallan: true,
-      editFares: true,
+      editFares: false,
       reconcilePayments: true,
       manageGarages: true,
-      manageSms16247: true,
+      broadcastVoicePack: true,
       viewFullAudit: false,
     },
   },
   {
     id: 'dscc_admin',
-    name: 'DSCC অ্যাডমিন',
-    shortBadge: 'DSCC অ্যাডমিন • দক্ষিণ সিটি',
+    name: 'DSCC অ্যাডমিন - দক্ষিণ সিটি',
+    shortBadge: 'DSCC অ্যাডমিন - দক্ষিণ সিটি',
     officer: 'মাহমুদুল হাসান (DSCC নির্বাহী)',
     scopeLabel: 'DSCC জোনসমূহ (ধানমন্ডি–কলাবাগান)',
     shift: 'সকাল ৮টা–৪টা • DSCC আঞ্চলিক কন্ট্রোল',
@@ -107,51 +108,19 @@ export const RBAC_ROLES = [
       finalApproveRegistration: true,
       issueRevokeQr: true,
       issueSpotChallan: true,
-      editFares: true,
+      editFares: false,
       reconcilePayments: true,
       manageGarages: true,
-      manageSms16247: true,
-      viewFullAudit: false,
-    },
-  },
-  {
-    id: 'duty_officer',
-    name: 'জোন ডিউটি অফিসার (Zone-A)',
-    shortBadge: 'ডিউটি অফিসার • DSCC Zone-A',
-    officer: 'সার্জেন্ট রাশেদ',
-    scopeLabel: 'DSCC Zone-A (ধানমন্ডি–কলাবাগান) • সকালের শিফট',
-    shift: 'সকাল ৮টা–৪টা • অন-ডিউটি (আসাদগেট–ধানমন্ডি ২৭)',
-    corpFilter: null,
-    zoneFilter: ['DSCC-ZA'],
-    badgeTone: 'bg-rose-50 text-rose-900 border-rose-300/80',
-    dotColor: '#DC2626',
-    permissions: {
-      viewMap: true,
-      manageZones: false,
-      appointOfficers: false,
-      manageGoldPass: false,
-      respondSos: true,
-      triageComplaints: true,
-      reviewAppeals: false,
-      claimAlerts: true,
-      sendWarningSms: true,
-      boothVerifyRegistration: false,
-      finalApproveRegistration: false,
-      issueRevokeQr: false,
-      issueSpotChallan: true,
-      editFares: false,
-      reconcilePayments: false,
-      manageGarages: false,
-      manageSms16247: false,
+      broadcastVoicePack: true,
       viewFullAudit: false,
     },
   },
   {
     id: 'booth_operator',
-    name: 'বুথ / ১৬২৪৭ অপারেটর',
-    shortBadge: 'বুথ ও ১৬২৪৭ অপারেটর',
+    name: 'বুথ অপারেটর',
+    shortBadge: 'বুথ অপারেটর',
     officer: 'নুসরাত জাহান (বুথ-০২ ডেস্ক)',
-    scopeLabel: 'শুধুমাত্র নিবন্ধন অনবোর্ডিং ও ১৬২৪৭ বাটন ফোন কিউ',
+    scopeLabel: 'শুধুমাত্র সিটি বুথ নিবন্ধন অনবোর্ডিং কিউ',
     shift: 'সকাল ৮টা–৪টা • কাউন্টার ডেস্ক সচল',
     corpFilter: 'ALL',
     zoneFilter: null,
@@ -174,7 +143,7 @@ export const RBAC_ROLES = [
       editFares: false,
       reconcilePayments: false,
       manageGarages: false,
-      manageSms16247: true,
+      broadcastVoicePack: false,
       viewFullAudit: false,
     },
   },
@@ -544,7 +513,7 @@ export const INITIAL_ALERTS = [
     kind: 'sos',
     crossCorp: false,
     zoneId: 'DSCC-ZA',
-    involvedCorps: ['DSCC', 'DNCC'],
+    involvedCorps: ['DSCC'],
     location: 'কলাবাগান লেক রোড • পান্থপথ মুখী',
     coords: '23.7465° N, 90.3788° E',
     tripContext: 'যাত্রী বিপদে • লাইভ পিন সক্রিয়',
@@ -562,6 +531,41 @@ export const INITIAL_ALERTS = [
     y: 352,
     lat: 23.7485,
     lng: 90.3802,
+    dispatchedBy: null,
+    dispatchedAt: null,
+    watchingBy: null,
+    watchingAt: null,
+    callLoggedAt: null,
+    claimedBy: null,
+    claimedAt: null,
+    resolved: false,
+    resolvedAt: null,
+    smsSent: false,
+    challanId: null,
+  },
+  {
+    id: 'alt-sos-2',
+    kind: 'sos',
+    crossCorp: false,
+    zoneId: 'DNCC-ZA',
+    involvedCorps: ['DNCC'],
+    location: 'আদাবর রিং রোড • শ্যামলী মুখী',
+    coords: '23.7704° N, 90.3618° E',
+    tripContext: 'যাত্রী বিপদে • লাইভ পিন সক্রিয়',
+    timeAgo: '১ মি. আগে',
+    emergencyPhone: '০১৭১৫-৭৮২৩১০',
+    plate: 'DNCC-15402',
+    plateColor: 'হলুদ প্লেট',
+    puller: 'মোঃ তাজুল ইসলাম',
+    initials: 'তাই',
+    garage: 'মায়ের দোয়া গ্যারেজ',
+    familyNotified: 'পরিবারের ৩টি নম্বরে SMS ও লাইভ লিংক প্রেরিত',
+    historyTag: '৯৯৯ + পরিবারের ৩ নম্বরে লাইভ পিন প্রেরিত',
+    overGraceText: 'জরুরি SOS • ১ মি. আগে',
+    x: 246,
+    y: 168,
+    lat: 23.7704,
+    lng: 90.3618,
     dispatchedBy: null,
     dispatchedAt: null,
     watchingBy: null,
@@ -907,13 +911,50 @@ export const INITIAL_QR_REGISTRY = [
   },
 ];
 
-/** #6 Official Fare Calculator Rules */
+/** DTCA Central Admin & Operator Staff Directory (Managed exclusively by super_admin) */
+export const INITIAL_STAFF_ACCOUNTS = [
+  {
+    id: 'stf-1',
+    code: 'ADM-DNCC-01',
+    name: 'ফারহানা ইয়াসমিন',
+    roleLabel: 'DNCC অ্যাডমিন',
+    area: 'DNCC উত্তর সিটি (মোহাম্মদপুর–আদাবর, মিরপুর ১০–১১)',
+    status: 'active',
+  },
+  {
+    id: 'stf-2',
+    code: 'ADM-DSCC-01',
+    name: 'মাহমুদুল হাসান',
+    roleLabel: 'DSCC অ্যাডমিন',
+    area: 'DSCC দক্ষিণ সিটি (ধানমন্ডি–কলাবাগান)',
+    status: 'active',
+  },
+  {
+    id: 'stf-3',
+    code: 'OPR-BOOTH-02',
+    name: 'নুসরাত জাহান',
+    roleLabel: 'বুথ অপারেটর',
+    area: 'মোহাম্মদপুর সিটি বুথ-০২ কাউন্টার',
+    status: 'active',
+  },
+  {
+    id: 'stf-4',
+    code: 'OPR-BOOTH-03',
+    name: 'তানভীর আহমেদ',
+    roleLabel: 'বুথ অপারেটর',
+    area: 'ধানমন্ডি সিটি বুথ-০১ কাউন্টার',
+    status: 'suspended',
+  },
+];
+
+/** #6 & #8 DTCA Global Fare & Penalty Policy Rules */
 export const INITIAL_FARE_RULES = {
   baseFare: 20,
   perKmRate: 10,
+  zoneViolationFine: 200,
   waitingPerMin: 2,
   maxRainSurchargePct: 10,
-  lastUpdatedBy: 'Tasmin Sanjida (সুপার অ্যাডমিন)',
+  lastUpdatedBy: 'Tasmin Sanjida (সুপার অ্যাডমিন • DTCA)',
   lastUpdatedAt: 'আজ সকাল ০৯:০০',
 };
 
@@ -1068,66 +1109,67 @@ export const INITIAL_GARAGES = [
   },
 ];
 
-/** #12 Inclusive Access (16247 Button-Phone SMS Ticket Queue) */
-export const INITIAL_SMS_TICKETS = [
-  {
-    id: 'SMS-16247-401',
-    phone: '০১৭১৫-৮৮২৪০৯ (বাটন ফোন)',
-    senderName: 'মোঃ কামাল হোসেন (DNCC-14820)',
-    zoneId: 'DNCC-ZA',
-    query: 'JAMA DNCC-14820 — আজকের মায়ের দোয়া গ্যারেজের ৫০০ টাকা জমার ডিজিটাল রসিদ কনফার্ম হয়েছে কি?',
-    time: '১২:০৪',
-    replied: false,
-    replyText: null,
-  },
-  {
-    id: 'SMS-16247-402',
-    phone: '০১৮১২-৩৩০১৯৪ (প্রবীণ যাত্রী)',
-    senderName: 'আব্দুস সাত্তার (যাত্রী)',
-    zoneId: 'DSCC-ZA',
-    query: 'FARE DHAN27 ASADGATE — ধানমন্ডি ২৭ থেকে আসাদগেট সরকারি ভাড়া কত টাকা?',
-    time: '১১:৫২',
-    replied: false,
-    replyText: null,
-  },
-  {
-    id: 'SMS-16247-403',
-    phone: '০১৯২২-৭৭৪১০৮ (বাটন ফোন)',
-    senderName: 'যাত্রী অভিযোগ ফলো-আপ',
-    zoneId: 'DSCC-ZA',
-    query: 'STATUS CHK-410 — আমার অতিরিক্ত ভাড়ার অভিযোগের বর্তমান অবস্থা কী?',
-    time: '১১:৩৯',
-    replied: false,
-    replyText: null,
-  },
-];
-
 export const INITIAL_AUDIT_LOGS = [
   {
     id: 'aud-init-1',
     time: '১২:০১',
-    actor: 'Tasmin Sanjida (সুপার অ্যাডমিন • DNCC + DSCC)',
+    actor: 'Tasmin Sanjida (সুপার অ্যাডমিন • DTCA)',
+    actorRole: 'super_admin',
     category: 'সিস্টেম আর্কিটেকচার',
-    detail: 'DNCC ও DSCC যৌথ কমান্ড সেন্টার, ১২-ফিচার RBAC এবং ৫-মিনিট GPS গ্রেস নীতিমালা সক্রিয় করা হয়েছে।',
+    detail: 'DTCA কেন্দ্রীয় কমান্ড সেন্টার (DNCC + DSCC), ১২-ফিচার RBAC এবং ৫-মিনিট GPS গ্রেস নীতিমালা সক্রিয় করা হয়েছে।',
   },
   {
     id: 'aud-init-2',
     time: '১১:৫৪',
-    actor: 'সার্জেন্ট রাশেদ (ডিউটি অফিসার • DSCC Zone-A)',
+    actor: 'মাহমুদুল হাসান (DSCC অ্যাডমিন - দক্ষিণ সিটি)',
+    actorRole: 'dscc_admin',
     category: 'জোন মনিটর',
-    detail: 'আসাদগেট বর্ডার চেকপোস্টে ক্রস-কর্পোরেশন করিডোর স্ক্যান যাচাইকৃত।',
+    detail: 'ধানমন্ডি ২৭ বর্ডার করিডোরে ক্রস-কর্পোরেশন জোন স্ক্যান ও প্লেট তালিকা যাচাইকৃত।',
   },
   {
     id: 'aud-init-3',
     time: '১১:৪২',
-    actor: 'ফারহানা ইয়াসমিন (DNCC অ্যাডমিন)',
+    actor: 'ফারহানা ইয়াসমিন (DNCC অ্যাডমিন - উত্তর সিটি)',
+    actorRole: 'dncc_admin',
     category: 'গোল্ড পাস',
     detail: 'চালক মোঃ আব্দুল মালেক (DNCC-10882)-এর মাল্টি-জোন গোল্ড পাস নবায়ন অনুমোদিত।',
   },
+  {
+    id: 'aud-init-4',
+    time: '১১:২৮',
+    actor: 'নুসরাত জাহান (বুথ অপারেটর)',
+    actorRole: 'booth_operator',
+    category: 'বুথ NID যাচাই',
+    detail: 'মোহাম্মদপুর সিটি বুথ-০২ ডেস্কে সকাল শিফটের চালক নিবন্ধন ডকুমেন্ট ও লাইভ ছবি যাচাই সম্পন্ন।',
+  },
 ];
+
+export const ADMIN_ROLE_STORAGE_KEY = 'chaka_admin_role';
 
 export function getRoleById(roleId) {
   return RBAC_ROLES.find((r) => r.id === roleId) || RBAC_ROLES[0];
+}
+
+export function loadStoredAdminRoleId() {
+  try {
+    const saved = localStorage.getItem(ADMIN_ROLE_STORAGE_KEY);
+    if (saved && RBAC_ROLES.some((r) => r.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'super_admin';
+}
+
+export function saveStoredAdminRoleId(roleId) {
+  try {
+    if (RBAC_ROLES.some((r) => r.id === roleId)) {
+      localStorage.setItem(ADMIN_ROLE_STORAGE_KEY, roleId);
+    }
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function isZoneInRoleScope(zone, role) {
@@ -1147,8 +1189,8 @@ export function getScopedZones(role, zones = INITIAL_ZONES) {
 
 export function getScopedAlerts(role, alerts, zones = INITIAL_ZONES) {
   return alerts.filter((alt) => {
-    if (alt.kind === 'sos') return true;
-    if (role.id === 'super_admin' || role.id === 'booth_operator') return true;
+    if (role.id === 'super_admin') return true;
+    if (role.id === 'booth_operator') return false;
     if (role.zoneFilter && role.zoneFilter.length > 0) {
       return (
         role.zoneFilter.includes(alt.zoneId) ||
@@ -1170,8 +1212,7 @@ export function getScopedSummary(
   alerts = INITIAL_ALERTS,
   complaints = INITIAL_COMPLAINTS,
   boothQueue = INITIAL_BOOTH_QUEUE,
-  challans = INITIAL_CHALLANS,
-  smsTickets = INITIAL_SMS_TICKETS
+  challans = INITIAL_CHALLANS
 ) {
   const scopedZ = getScopedZones(role, zones);
   const zoneIds = new Set(scopedZ.map((z) => z.id));
@@ -1188,7 +1229,6 @@ export function getScopedSummary(
     (b) => zoneIds.has(b.zoneId) && b.stage !== 'approved' && b.stage !== 'rejected'
   ).length;
   const challansToday = challans.filter((ch) => zoneIds.has(ch.zoneId)).length;
-  const smsQueue = smsTickets.filter((s) => zoneIds.has(s.zoneId) && !s.replied).length;
 
   const activeRickshaws = scopedZ.reduce((sum, z) => sum + z.activeRickshaws, 0);
 
@@ -1200,11 +1240,11 @@ export function getScopedSummary(
     complaintsOpen,
     pendingReg,
     challansToday,
-    smsQueue,
   };
 }
 
 export function isTabRestrictedForRole(tabId, role) {
+  if (role.id === 'super_admin') return false;
   const p = role.permissions;
   switch (tabId) {
     case 'map':
@@ -1218,7 +1258,7 @@ export function isTabRestrictedForRole(tabId, role) {
     case 'challan':
       return !p.issueSpotChallan && !p.editFares && !p.reconcilePayments;
     case 'sms_audit':
-      return false;
+      return !p.viewFullAudit && !p.broadcastVoicePack;
     default:
       return false;
   }
