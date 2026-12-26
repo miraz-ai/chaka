@@ -137,6 +137,9 @@ export default function AdminLanding({ onEnterAdmin }) {
     (nextRoleId) => {
       const nextRole = getRoleById(nextRoleId);
       setRoleId(nextRoleId);
+      if (nextRoleId === 'booth_operator') {
+        setActiveTab('registration');
+      }
       appendAudit(
         'রোল পরিবর্তন',
         `কমান্ড কনসোল ভিউ পরিবর্তন: ${nextRole.name} (${nextRole.scopeLabel})।`,
@@ -498,13 +501,86 @@ export default function AdminLanding({ onEnterAdmin }) {
   /* ---------------------------------------------------------------- */
   /*  Tab 4 Actions — Booth NID Onboarding & QR Revoke / Issue        */
   /* ---------------------------------------------------------------- */
+  /* ---------------------------------------------------------------- */
+  /*  Tab 4 Actions — New Booth Application, Verify, Approval & QR    */
+  /* ---------------------------------------------------------------- */
+  const handleCreateRegistration = useCallback(
+    ({ puller, nid, garage, zoneId }) => {
+      const targetZone = zones.find((z) => z.id === zoneId) || zones[0];
+
+      // Generate next sequential ID (e.g., REG-2026-801..803 -> REG-2026-804)
+      const maxSeq = boothQueue.reduce((maxNum, item) => {
+        const match = String(item.id || '').match(/REG-2026-(\d+)/);
+        const num = match ? Number(match[1]) : 800;
+        return num > maxNum ? num : maxNum;
+      }, 803);
+      const nextId = `REG-2026-${maxSeq + 1}`;
+
+      // Build clean 2-letter Bangla initials
+      const cleanName = puller.replace(/^মোঃ\s+|^মোসাঃ\s+/u, '').trim() || puller.trim();
+      const words = cleanName.split(/\s+/).filter(Boolean);
+      const initials =
+        words.length >= 2
+          ? `${Array.from(words[0])[0] || ''}${Array.from(words[1])[0] || ''}`
+          : Array.from(cleanName).slice(0, 2).join('') || 'চা';
+
+      const boothByZone = {
+        'DNCC-ZA': 'মোহাম্মদপুর সিটি বুথ-০২',
+        'DSCC-ZA': 'ধানমন্ডি সিটি বুথ-০১',
+        'DNCC-ZB': 'মিরপুর ১০ সিটি বুথ-০৩',
+      };
+
+      const plateBaseByZone = {
+        'DNCC-ZA': 14830 + boothQueue.length,
+        'DSCC-ZA': 20419 + boothQueue.length,
+        'DNCC-ZB': 34020 + boothQueue.length,
+      };
+      const proposedPlate = `${targetZone.corp}-${plateBaseByZone[targetZone.id] || 15000 + boothQueue.length}`;
+
+      const newApp = {
+        id: nextId,
+        puller: puller.trim(),
+        initials,
+        nid: nid.trim(),
+        nidVerified: false,
+        photoMatch: 'বুথ যাচাই বাকি',
+        statusLabel: 'বুথ যাচাই বাকি',
+        booth: boothByZone[targetZone.id] || 'সিটি কর্পোরেশন সহায়তা বুথ',
+        zoneId: targetZone.id,
+        plateColor: targetZone.plateColor,
+        proposedPlate,
+        garage: garage.trim(),
+        stage: 'pending_booth',
+      };
+
+      setBoothQueue((prev) => [newApp, ...prev]);
+
+      appendAudit(
+        'নতুন নিবন্ধন আবেদন',
+        `আবেদন ${nextId}: চালক ${newApp.puller} (NID: ${newApp.nid}, গ্যারেজ: ${newApp.garage}, ${targetZone.code} • ${targetZone.plateColor}) বুথ কিউতে যুক্ত হয়েছে (স্ট্যাটাস: বুথ যাচাই বাকি)।`
+      );
+      showFeedback(`নতুন নিবন্ধন আবেদন ${nextId} বুথ কিউতে যুক্ত হয়েছে ✓`);
+    },
+    [zones, boothQueue, appendAudit, showFeedback]
+  );
+
   const handleBoothVerify = useCallback(
     (appId) => {
       const target = boothQueue.find((b) => b.id === appId);
       if (!target) return;
 
       setBoothQueue((prev) =>
-        prev.map((b) => (b.id === appId ? { ...b, stage: 'booth_verified' } : b))
+        prev.map((b) =>
+          b.id === appId
+            ? {
+                ...b,
+                stage: 'booth_verified',
+                nidVerified: true,
+                photoMatch:
+                  b.photoMatch === 'বুথ যাচাই বাকি' ? '৯৮% লাইভ ছবি মিল' : b.photoMatch,
+              }
+            : b
+        )
       );
       appendAudit(
         'বুথ NID যাচাই',
@@ -788,6 +864,7 @@ export default function AdminLanding({ onEnterAdmin }) {
               <AdminTabPanels
                 key={`${activeTab}-${role.id}`}
                 activeTab={activeTab}
+                onSelectTab={setActiveTab}
                 role={role}
                 zones={zones}
                 scopedZones={scopedZones}
@@ -821,6 +898,7 @@ export default function AdminLanding({ onEnterAdmin }) {
                 onResolveSos={handleResolveSos}
                 onUpdateComplaintStatus={handleUpdateComplaintStatus}
                 onDecideRatingAppeal={handleDecideRatingAppeal}
+                onCreateRegistration={handleCreateRegistration}
                 onBoothVerify={handleBoothVerify}
                 onFinalDecision={handleFinalRegistrationDecision}
                 onRevokeQr={handleRevokeQr}

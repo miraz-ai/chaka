@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   IdCard,
   ScanQrCode,
@@ -8,7 +8,9 @@ import {
   Lock,
   RefreshCw,
   BadgeCheck,
+  Clock,
   Plus,
+  X,
 } from 'lucide-react';
 import { FolkCornerAccent, RealisticQrSvg } from '../landing/primitives';
 import { isZoneInRoleScope, toBn } from './adminRbacData';
@@ -22,6 +24,27 @@ const PLATE_BADGE_STYLE = {
   'টিল প্লেট': 'bg-teal-50 text-teal-900 ring-teal-300',
 };
 
+const STAGE_STATUS_META = {
+  pending_booth: {
+    label: 'বুথ যাচাই বাকি',
+    cls: 'bg-amber-50 text-amber-900 ring-amber-300',
+  },
+  booth_verified: {
+    label: 'বুথ যাচাই সম্পন্ন',
+    cls: 'bg-sky-50 text-sky-900 ring-sky-200',
+  },
+  approved: {
+    label: 'চূড়ান্ত অনুমোদিত',
+    cls: 'bg-emerald-50 text-[#059669] ring-emerald-200',
+  },
+  rejected: {
+    label: 'বাতিলকৃত',
+    cls: 'bg-rose-50 text-[#DC2626] ring-rose-200',
+  },
+};
+
+const ZONE_ORDER = ['DNCC-ZA', 'DSCC-ZA', 'DNCC-ZB'];
+
 /**
  * Tab 4: `নিবন্ধন ও QR` (#1 Assisted Booth Registration + NID, #2 Tamper-Proof QR & Clone Detection)
  */
@@ -30,12 +53,18 @@ export default function RegistrationQrTab({
   zones,
   boothQueue,
   qrRegistry,
+  onCreateRegistration,
   onBoothVerify,
   onFinalDecision,
   onRevokeQr,
   onReissueQr,
 }) {
   const p = role.permissions;
+
+  // Exclusively accessible to booth_operator, super_admin, and city_admin (dncc_admin / dscc_admin)
+  const canCreateApplication =
+    Boolean(p.boothVerifyRegistration) &&
+    ['booth_operator', 'super_admin', 'dncc_admin', 'dscc_admin', 'city_admin'].includes(role.id);
 
   const zoneMap = useMemo(() => {
     const m = {};
@@ -44,6 +73,66 @@ export default function RegistrationQrTab({
     });
     return m;
   }, [zones]);
+
+  // Ordered zones (`DNCC Zone-A`, `DSCC Zone-A`, `DNCC Zone-B`) scoped to role jurisdiction
+  const selectableZones = useMemo(() => {
+    const ordered = ZONE_ORDER.map((id) => zoneMap[id]).filter(Boolean);
+    const scoped = ordered.filter((z) => isZoneInRoleScope(z, role));
+    return scoped.length > 0 ? scoped : ordered;
+  }, [zoneMap, role]);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [driverName, setDriverName] = useState('');
+  const [nidNumber, setNidNumber] = useState('');
+  const [garageName, setGarageName] = useState('');
+  const [selectedZoneId, setSelectedZoneId] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const activeFormZone =
+    selectableZones.find((z) => z.id === selectedZoneId) || selectableZones[0] || zones[0];
+  const autoPlateColor = activeFormZone?.plateColor || 'হলুদ প্লেট';
+  const autoPlateTone =
+    PLATE_BADGE_STYLE[autoPlateColor] || 'bg-amber-50 text-amber-950 ring-amber-300';
+
+  const openNewApplicationModal = () => {
+    if (!canCreateApplication) return;
+    setDriverName('');
+    setNidNumber('');
+    setGarageName('');
+    setSelectedZoneId((selectableZones[0] || zones[0])?.id || 'DNCC-ZA');
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const handleSubmitApplication = (e) => {
+    e.preventDefault();
+    if (!canCreateApplication) return;
+
+    const cleanDriver = driverName.trim();
+    const cleanNid = nidNumber.trim();
+    const cleanGarage = garageName.trim();
+
+    if (!cleanDriver) {
+      setFormError('চালকের পূর্ণ নাম লিখুন।');
+      return;
+    }
+    if (!cleanNid || cleanNid.length < 8) {
+      setFormError('বৈধ NID নম্বর লিখুন (কমপক্ষে ৮–১০ সংখ্যা)।');
+      return;
+    }
+    if (!cleanGarage) {
+      setFormError('সংযুক্ত গ্যারেজের নাম লিখুন।');
+      return;
+    }
+
+    onCreateRegistration?.({
+      puller: cleanDriver,
+      nid: cleanNid,
+      garage: cleanGarage,
+      zoneId: activeFormZone.id,
+    });
+    setModalOpen(false);
+  };
 
   const visibleBoothQueue = useMemo(
     () => boothQueue.filter((item) => isZoneInRoleScope(zoneMap[item.zoneId], role)),
@@ -63,7 +152,7 @@ export default function RegistrationQrTab({
       <section aria-labelledby="booth-reg-heading" className={`${CARD_CLS} p-5`}>
         <FolkCornerAccent className="absolute -right-2 -top-2 opacity-30" />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE6D2] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D2] pb-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-0.5 text-[11px] font-bold text-[#059669] ring-1 ring-emerald-200">
               <IdCard className="h-3.5 w-3.5" /> ফিচার #০১ • সিটি কর্পোরেশন সহায়তা বুথ ও NID অনবোর্ডিং
@@ -76,9 +165,27 @@ export default function RegistrationQrTab({
             </h2>
           </div>
 
-          <div className="rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-semibold text-[#475569]">
-            RBAC নিয়ম: <b className="text-[#0F172A]">বুথ অপারেটর</b> কাগজপত্র যাচাই ও ফরোয়ার্ড করেন →{' '}
-            <b className="text-[#059669]">সিটি/সুপার অ্যাডমিন</b> চূড়ান্ত অনুমোদন দেন
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-1.5 text-[11.5px] font-semibold text-[#475569]">
+              RBAC নিয়ম: <b className="text-[#0F172A]">বুথ অপারেটর</b> আবেদন এন্ট্রি ও যাচাই করেন →{' '}
+              <b className="text-[#059669]">সিটি/সুপার অ্যাডমিন</b> চূড়ান্ত অনুমোদন দেন
+            </div>
+
+            {canCreateApplication ? (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                onClick={openNewApplicationModal}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#059669] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:bg-emerald-700"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ নতুন নিবন্ধন আবেদন</span>
+              </motion.button>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3 py-2 text-[11.5px] font-semibold text-[#475569]/70">
+                <Lock className="h-3.5 w-3.5 text-[#F59E0B]" /> নতুন নিবন্ধন লকড (বুথ/অ্যাডমিন)
+              </span>
+            )}
           </div>
         </div>
 
@@ -87,6 +194,7 @@ export default function RegistrationQrTab({
             const z = zoneMap[app.zoneId];
             const plateTone =
               PLATE_BADGE_STYLE[app.plateColor] || 'bg-amber-50 text-amber-950 ring-amber-300';
+            const stageMeta = STAGE_STATUS_META[app.stage] || STAGE_STATUS_META.pending_booth;
 
             return (
               <div
@@ -98,9 +206,18 @@ export default function RegistrationQrTab({
                     <span className="font-en rounded-md bg-[#0F172A] px-2 py-0.5 text-[10.5px] font-extrabold text-amber-300">
                       {app.id}
                     </span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ring-1 ${plateTone}`}>
-                      {app.plateColor}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${stageMeta.cls}`}
+                      >
+                        {stageMeta.label}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ring-1 ${plateTone}`}
+                      >
+                        {app.plateColor}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-3 flex items-center gap-2.5">
@@ -131,16 +248,24 @@ export default function RegistrationQrTab({
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[#059669] ring-1 ring-emerald-200">
-                      <BadgeCheck className="h-3 w-3" /> NID যাচাইকৃত
-                    </span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-950 ring-1 ring-amber-200">
-                      ✓ {app.photoMatch}
-                    </span>
+                    {app.nidVerified === false && app.stage === 'pending_booth' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-900 ring-1 ring-amber-300">
+                        <Clock className="h-3 w-3" /> বুথ যাচাই বাকি
+                      </span>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[#059669] ring-1 ring-emerald-200">
+                          <BadgeCheck className="h-3 w-3" /> NID যাচাইকৃত
+                        </span>
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-950 ring-1 ring-amber-200">
+                          ✓ {app.photoMatch}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {/* RBAC-Gated Workflow Actions */}
+                {/* RBAC-Gated Workflow Actions (Final approval strictly City Admin / Super Admin) */}
                 <div className="mt-4 border-t border-[#EFE6D2] pt-3">
                   {app.stage === 'approved' ? (
                     <span className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2 text-[12px] font-bold text-[#059669] ring-1 ring-emerald-200">
@@ -334,6 +459,205 @@ export default function RegistrationQrTab({
           </table>
         </div>
       </section>
+
+      {/* ================================================================ */}
+      {/* MODAL: `+ নতুন নিবন্ধন আবেদন` (Booth Operator / City & Super Admin) */}
+      {/* ================================================================ */}
+      <AnimatePresence>
+        {modalOpen && canCreateApplication && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px]"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="new-reg-modal-title"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.3)]"
+            >
+              {/* Top Rickshaw-Heritage Accent Line */}
+              <div aria-hidden="true" className="flex h-[3px] w-full">
+                <span className="flex-1 bg-[#059669]" />
+                <span className="flex-1 bg-[#F59E0B]" />
+                <span className="flex-1 bg-[#DC2626]" />
+              </div>
+
+              <div className="flex items-start justify-between gap-3 border-b border-[#EFE6D2] px-5 py-4">
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#059669] ring-1 ring-emerald-200">
+                    <IdCard className="h-3 w-3" /> সিটি কর্পোরেশন বুথ অনবোর্ডিং
+                  </span>
+                  <h3
+                    id="new-reg-modal-title"
+                    className="mt-1 text-[18px] font-bold text-[#0F172A]"
+                  >
+                    নতুন রিকশা ও চালক নিবন্ধন আবেদন
+                  </h3>
+                  <p className="text-[12px] text-[#475569]">
+                    আবেদনকারীর তথ্য জমা দিলে কিউয়ের শুরুতে “বুথ যাচাই বাকি” হিসেবে যুক্ত হবে।
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="বন্ধ করুন"
+                  className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border border-[#E8DEC8] bg-[#FBF7EE] text-[#475569] transition hover:text-[#0F172A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitApplication} className="space-y-3.5 px-5 py-4">
+                {formError && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[12px] font-semibold text-[#DC2626]">
+                    {formError}
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="reg-driver-name"
+                    className="mb-1 block text-[12.5px] font-bold text-[#0F172A]"
+                  >
+                    চালকের পূর্ণ নাম (Driver Name)
+                  </label>
+                  <input
+                    id="reg-driver-name"
+                    type="text"
+                    value={driverName}
+                    onChange={(e) => {
+                      setDriverName(e.target.value);
+                      setFormError('');
+                    }}
+                    placeholder="যেমন: মোঃ আলমগীর হোসেন"
+                    required
+                    className="h-10 w-full rounded-xl border border-[#E8DEC8] bg-white px-3.5 text-[13.5px] font-medium text-[#0F172A] outline-none transition focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/15"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-nid-number"
+                    className="mb-1 block text-[12.5px] font-bold text-[#0F172A]"
+                  >
+                    জাতীয় পরিচয়পত্র নম্বর (NID Number)
+                  </label>
+                  <input
+                    id="reg-nid-number"
+                    type="text"
+                    value={nidNumber}
+                    onChange={(e) => {
+                      setNidNumber(e.target.value);
+                      setFormError('');
+                    }}
+                    placeholder="যেমন: ১৯৯৪২৬১৮৪৫০১২"
+                    required
+                    className="h-10 w-full rounded-xl border border-[#E8DEC8] bg-white px-3.5 text-[13.5px] font-medium text-[#0F172A] outline-none transition focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/15"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-garage-name"
+                    className="mb-1 block text-[12.5px] font-bold text-[#0F172A]"
+                  >
+                    সংযুক্ত গ্যারেজের নাম (Garage Name)
+                  </label>
+                  <input
+                    id="reg-garage-name"
+                    type="text"
+                    list="chaka-known-garages"
+                    value={garageName}
+                    onChange={(e) => {
+                      setGarageName(e.target.value);
+                      setFormError('');
+                    }}
+                    placeholder="যেমন: মায়ের দোয়া গ্যারেজ"
+                    required
+                    className="h-10 w-full rounded-xl border border-[#E8DEC8] bg-white px-3.5 text-[13.5px] font-medium text-[#0F172A] outline-none transition focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/15"
+                  />
+                  <datalist id="chaka-known-garages">
+                    <option value="মায়ের দোয়া গ্যারেজ" />
+                    <option value="শাপলা রিকশা ডিপো" />
+                    <option value="মিরপুর একতা গ্যারেজ" />
+                    <option value="বিসমিল্লাহ রিকশা ডিপো" />
+                  </datalist>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="reg-zone-select"
+                      className="mb-1 block text-[12.5px] font-bold text-[#0F172A]"
+                    >
+                      অনুমোদিত জোন নির্বাচন
+                    </label>
+                    <select
+                      id="reg-zone-select"
+                      value={activeFormZone?.id || ''}
+                      onChange={(e) => setSelectedZoneId(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#E8DEC8] bg-white px-3 text-[13px] font-bold text-[#0F172A] outline-none transition focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/15"
+                    >
+                      {selectableZones.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.code} ({z.name})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="mb-1 block text-[12.5px] font-bold text-[#0F172A]">
+                      প্লেট রঙ (জোন অনুযায়ী অটো)
+                    </span>
+                    <div className="flex h-10 items-center justify-between rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ring-1 ${autoPlateTone}`}
+                      >
+                        {autoPlateColor}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#475569]">স্বয়ংক্রিয় ✓</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#EFE6D2] bg-[#FBF7EE] px-3.5 py-2.5 text-[11.5px] text-[#475569]">
+                  প্রাথমিক স্ট্যাটাস:{' '}
+                  <b className="text-amber-900">বুথ যাচাই বাকি</b> • চূড়ান্ত QR প্লেট অনুমোদন শুধুমাত্র{' '}
+                  <b className="text-[#059669]">সিটি/সুপার অ্যাডমিন</b> প্রদান করবেন।
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 border-t border-[#EFE6D2] pt-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="h-10 cursor-pointer rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] px-4 text-[13px] font-bold text-[#475569] transition hover:text-[#0F172A]"
+                  >
+                    বাতিল
+                  </button>
+                  <motion.button
+                    type="submit"
+                    whileTap={{ scale: 0.97 }}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#059669] px-4 text-[13px] font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>কিউতে আবেদন যুক্ত করুন</span>
+                  </motion.button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

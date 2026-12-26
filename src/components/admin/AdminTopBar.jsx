@@ -136,7 +136,7 @@ export default function AdminTopBar({
             const isActive = activeTab === tab.id;
             const isHighlighted = (hoveredTab ?? activeTab) === tab.id;
             const restricted = isTabRestrictedForRole(tab.id, role);
-            const showSosDot = tab.id === 'sos' && summary.sosUnread > 0;
+            const showSosDot = tab.id === 'sos' && !restricted && summary.sosUnread > 0;
 
             return (
               <button
@@ -383,23 +383,35 @@ export default function AdminTopBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[#FBF7EE] px-2.5 py-0.5 font-semibold text-[#0F172A] ring-1 ring-[#E8DEC8]">
-            সক্রিয় জোন: <b>{toBn(summary.zonesCount)}টি</b> • রিকশা:{' '}
-            <b>{toBn(summary.activeRickshaws)}</b>
-          </span>
+          {role.id === 'booth_operator' ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab('registration')}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-[#059669] ring-1 ring-emerald-200 transition hover:bg-emerald-100/70"
+            >
+              <span>নিবন্ধন কিউ: {toBn(summary.pendingReg)}টি</span>
+            </button>
+          ) : (
+            <>
+              <span className="rounded-full bg-[#FBF7EE] px-2.5 py-0.5 font-semibold text-[#0F172A] ring-1 ring-[#E8DEC8]">
+                সক্রিয় জোন: <b>{toBn(summary.zonesCount)}টি</b> • রিকশা:{' '}
+                <b>{toBn(summary.activeRickshaws)}</b>
+              </span>
 
-          <button
-            type="button"
-            onClick={() => onSelectTab('sos')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold transition ${
-              summary.sosUnread > 0
-                ? 'bg-rose-50 text-[#DC2626] ring-1 ring-rose-200 hover:bg-rose-100/70'
-                : 'bg-emerald-50 text-[#059669] ring-1 ring-emerald-200'
-            }`}
-          >
-            <Siren className="h-3.5 w-3.5" />
-            <span>অপঠিত SOS: {toBn(summary.sosUnread)}টি</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('sos')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold transition ${
+                  summary.sosUnread > 0
+                    ? 'bg-rose-50 text-[#DC2626] ring-1 ring-rose-200 hover:bg-rose-100/70'
+                    : 'bg-emerald-50 text-[#059669] ring-1 ring-emerald-200'
+                }`}
+              >
+                <Siren className="h-3.5 w-3.5" />
+                <span>অপঠিত SOS: {toBn(summary.sosUnread)}টি</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"

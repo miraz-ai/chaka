@@ -79,7 +79,7 @@ export const RBAC_ROLES = [
       reconcilePayments: true,
       manageGarages: true,
       manageSms16247: true,
-      viewFullAudit: true,
+      viewFullAudit: false,
     },
   },
   {
@@ -111,7 +111,7 @@ export const RBAC_ROLES = [
       reconcilePayments: true,
       manageGarages: true,
       manageSms16247: true,
-      viewFullAudit: true,
+      viewFullAudit: false,
     },
   },
   {
@@ -143,7 +143,7 @@ export const RBAC_ROLES = [
       reconcilePayments: false,
       manageGarages: false,
       manageSms16247: false,
-      viewFullAudit: true,
+      viewFullAudit: false,
     },
   },
   {
@@ -158,7 +158,7 @@ export const RBAC_ROLES = [
     badgeTone: 'bg-[#FAF5EB] text-[#0F172A] border-[#E5C98B]',
     dotColor: '#0F172A',
     permissions: {
-      viewMap: true,
+      viewMap: false,
       manageZones: false,
       appointOfficers: false,
       manageGoldPass: false,
@@ -175,7 +175,7 @@ export const RBAC_ROLES = [
       reconcilePayments: false,
       manageGarages: false,
       manageSms16247: true,
-      viewFullAudit: true,
+      viewFullAudit: false,
     },
   },
 ];
@@ -1208,7 +1208,7 @@ export function isTabRestrictedForRole(tabId, role) {
   const p = role.permissions;
   switch (tabId) {
     case 'map':
-      return false;
+      return !p.viewMap;
     case 'zones':
       return !p.manageZones && !p.appointOfficers && !p.manageGoldPass;
     case 'sos':

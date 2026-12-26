@@ -75,6 +75,7 @@ export default function SmsAuditTab({
   const [auditQuery, setAuditQuery] = useState('');
   const [voiceSynced, setVoiceSynced] = useState(false);
   const p = role.permissions;
+  const canViewAudit = role.id === 'super_admin' && Boolean(p.viewFullAudit);
 
   const zoneMap = useMemo(() => {
     const m = {};
@@ -264,61 +265,80 @@ export default function SmsAuditTab({
       </div>
 
       {/* ================================================================ */}
-      {/* IMMUTABLE TIMESTAMPED AUDIT LOG                                  */}
+      {/* IMMUTABLE TIMESTAMPED AUDIT LOG (Strictly super_admin only)      */}
       {/* ================================================================ */}
       <section aria-labelledby="audit-log-heading" className={`${CARD_CLS} p-5`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D2] pb-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#059669]">
-              <ShieldCheck className="h-3.5 w-3.5" /> অপরিবর্তনীয় গভর্ন্যান্স রেকর্ড (SHA-256 চেইন)
-            </span>
-            <h2
-              id="audit-log-heading"
-              className="mt-0.5 text-[19px] font-bold tracking-tight text-[#0F172A]"
-            >
-              টাইমস্ট্যাম্পড অ্যাডমিন অডিট লগ ({toBn(filteredLogs.length)}টি এন্ট্রি)
-            </h2>
-          </div>
-
-          <div className="relative w-full sm:w-[270px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
-            <input
-              type="search"
-              value={auditQuery}
-              onChange={(e) => setAuditQuery(e.target.value)}
-              placeholder="প্লেট, অফিসার বা অ্যাকশন খুঁজুন..."
-              className="w-full rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] py-2 pl-8 pr-3 text-[12.5px] font-medium text-[#0F172A] outline-none focus:border-[#059669]"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 max-h-[390px] space-y-2 overflow-y-auto pr-1">
-          {filteredLogs.map((log, index) => (
-            <div
-              key={log.id}
-              className="flex flex-col justify-between gap-2 rounded-xl border border-[#EFE6D2] bg-[#FBF7EE]/80 px-3.5 py-2.5 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-[#059669]/12 px-2 py-0.5 text-[10.5px] font-extrabold text-[#059669]">
-                    {log.category}
-                  </span>
-                  <span className="text-[12px] font-bold text-[#0F172A]">{log.actor}</span>
-                </div>
-                <p className="text-[12.5px] text-[#475569]">{log.detail}</p>
+        {canViewAudit ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6D2] pb-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#059669]">
+                  <ShieldCheck className="h-3.5 w-3.5" /> অপরিবর্তনীয় গভর্ন্যান্স রেকর্ড (SHA-256 চেইন)
+                </span>
+                <h2
+                  id="audit-log-heading"
+                  className="mt-0.5 text-[19px] font-bold tracking-tight text-[#0F172A]"
+                >
+                  টাইমস্ট্যাম্পড অ্যাডমিন অডিট লগ ({toBn(filteredLogs.length)}টি এন্ট্রি)
+                </h2>
               </div>
 
-              <div className="shrink-0 text-left sm:text-right">
-                <span className="inline-block rounded-lg bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0F172A] ring-1 ring-[#E8DEC8]">
-                  সময়: {log.time}
-                </span>
-                <p className="mt-0.5 font-en text-[9.5px] font-semibold text-[#475569]/75">
-                  LOG #{String(filteredLogs.length - index).padStart(3, '0')} • IMMUTABLE
-                </p>
+              <div className="relative w-full sm:w-[270px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]" />
+                <input
+                  type="search"
+                  value={auditQuery}
+                  onChange={(e) => setAuditQuery(e.target.value)}
+                  placeholder="প্লেট, অফিসার বা অ্যাকশন খুঁজুন..."
+                  className="w-full rounded-xl border border-[#E8DEC8] bg-[#FBF7EE] py-2 pl-8 pr-3 text-[12.5px] font-medium text-[#0F172A] outline-none focus:border-[#059669]"
+                />
               </div>
             </div>
-          ))}
-        </div>
+
+            <div className="mt-4 max-h-[390px] space-y-2 overflow-y-auto pr-1">
+              {filteredLogs.map((log, index) => (
+                <div
+                  key={log.id}
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-[#EFE6D2] bg-[#FBF7EE]/80 px-3.5 py-2.5 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[#059669]/12 px-2 py-0.5 text-[10.5px] font-extrabold text-[#059669]">
+                        {log.category}
+                      </span>
+                      <span className="text-[12px] font-bold text-[#0F172A]">{log.actor}</span>
+                    </div>
+                    <p className="text-[12.5px] text-[#475569]">{log.detail}</p>
+                  </div>
+
+                  <div className="shrink-0 text-left sm:text-right">
+                    <span className="inline-block rounded-lg bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0F172A] ring-1 ring-[#E8DEC8]">
+                      সময়: {log.time}
+                    </span>
+                    <p className="mt-0.5 font-en text-[9.5px] font-semibold text-[#475569]/75">
+                      LOG #{String(filteredLogs.length - index).padStart(3, '0')} • IMMUTABLE
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-[#EFE6D2] bg-[#FBF7EE]/75 px-5 py-9 text-center">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8DEC8] bg-[#FFFCF5] text-[#0F2137] shadow-2xs">
+              <Lock className="h-5 w-5 text-[#F59E0B]" />
+            </div>
+            <h2
+              id="audit-log-heading"
+              className="text-[17px] font-bold tracking-tight text-[#0F2137]"
+            >
+              অডিট লগ সংরক্ষিত
+            </h2>
+            <p className="mt-1.5 max-w-[460px] text-[13px] leading-relaxed text-[#475569]">
+              নিরাপত্তা ও স্বচ্ছতার স্বার্থে টাইমস্ট্যাম্পড অ্যাডমিন অডিট লগ শুধুমাত্র সুপার অ্যাডমিনের (Tasmin Sanjida) জন্য সংরক্ষিত।
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );
