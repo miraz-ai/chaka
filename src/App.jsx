@@ -7,6 +7,9 @@ import AdminLanding from './pages/AdminLanding';
 import AdminLogin from './pages/AdminLogin';
 import ChakaLanding from './pages/ChakaLanding';
 import PassengerApp from './pages/PassengerApp';
+import PassengerLogin from './pages/PassengerLogin';
+import TrafficApp from './pages/TrafficApp';
+import TrafficLogin from './pages/TrafficLogin';
 import {
   Fingerprint,
   PhoneCall,
@@ -1926,6 +1929,10 @@ export default function App() {
 
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 
+  if (pathname === '/passenger/login' || pathname.startsWith('/passenger/login/')) {
+    return <PassengerLogin />;
+  }
+
   if (pathname === '/passenger' || pathname.startsWith('/passenger/')) {
     return <PassengerApp />;
   }
@@ -1946,6 +1953,14 @@ export default function App() {
         }}
       />
     );
+  }
+
+  if (pathname === '/traffic/login' || pathname.startsWith('/traffic/login/')) {
+    return <TrafficLogin />;
+  }
+
+  if (pathname === '/traffic' || pathname.startsWith('/traffic/')) {
+    return <TrafficApp />;
   }
 
   return (
