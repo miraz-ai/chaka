@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
-  Check,
   Lock,
-  ArrowUpRight,
   Menu,
   X,
   Clock,
   ShieldCheck,
   Siren,
-  Smartphone,
+  User,
+  LogOut,
+  BadgeCheck,
 } from 'lucide-react';
-import { ChakaWheel, FolkMotif, LivePulse } from '../landing/primitives';
+import { ChakaWheel, FolkMotif } from '../landing/primitives';
 import {
   ADMIN_TABS,
-  RBAC_ROLES,
+  getAdminProfile,
   isTabRestrictedForRole,
   toBn,
 } from './adminRbacData';
@@ -24,32 +24,35 @@ const EASE = [0.22, 1, 0.36, 1];
 
 /**
  * Floating Hybrid Top-Bar + Contextual Role/Scope Summary Strip.
- * No permanent sidebar so operational maps & queues get 100% viewport width.
+ * Clean Profile Pill dropdown replaces the insecure role switcher and outer link clutter.
  */
 export default function AdminTopBar({
   activeTab,
   onSelectTab,
   role,
-  onSelectRole,
   summary,
-  onOpenDriverApp,
+  onLogout,
 }) {
   const reduce = useReducedMotion();
   const [hoveredTab, setHoveredTab] = useState(null);
   const [brandHovered, setBrandHovered] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const dropdownRef = useRef(null);
+
+  const profile = getAdminProfile(role);
+  const avatarFailed = Boolean(profile.avatarUrl && failedAvatarUrl === profile.avatarUrl);
 
   useEffect(() => {
     const handleOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setRoleMenuOpen(false);
+        setProfileMenuOpen(false);
       }
     };
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
-        setRoleMenuOpen(false);
+        setProfileMenuOpen(false);
         setMobileNavOpen(false);
       }
     };
@@ -185,109 +188,132 @@ export default function AdminTopBar({
           })}
         </nav>
 
-        {/* Right — Live RBAC Role Switcher Dropdown + Compact Cross-App Links */}
+        {/* Right — Clean Profile Pill Dropdown (No role switcher, no navbar clutter) */}
         <div className="relative z-20 flex shrink-0 items-center gap-1.5">
-          {/* Role Switcher Dropdown */}
           <div ref={dropdownRef} className="relative">
             <button
               type="button"
-              aria-haspopup="listbox"
-              aria-expanded={roleMenuOpen}
-              onClick={() => setRoleMenuOpen((v) => !v)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-bold transition hover:brightness-[0.98] ${role.badgeTone}`}
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E8DEC8] bg-[#FFFCF5] py-1 pl-1.5 pr-3 text-left shadow-[0_2px_10px_-4px_rgba(120,85,20,0.18)] transition hover:border-[#F59E0B]/60 hover:bg-white"
             >
-              <LivePulse color={role.dotColor} size={6} />
-              <span className="max-w-[138px] truncate sm:max-w-[195px]">
-                {role.shortBadge}
+              {profile.avatarUrl && !avatarFailed ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.name}
+                  onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+                  className="h-7 w-7 shrink-0 rounded-full object-cover ring-[1.5px] ring-[#009E5C]/55"
+                />
+              ) : (
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ring-[1.5px] ring-[#009E5C]/45 ${profile.avatarBg}`}
+                >
+                  {profile.initials}
+                </span>
+              )}
+              <span className="hidden max-w-[148px] flex-col leading-tight sm:flex">
+                <span className="truncate text-[12px] font-bold text-[#0F2137]">
+                  {profile.name}
+                </span>
+                <span className="truncate text-[10px] font-medium text-[#64748B]">
+                  {profile.displayRole}
+                </span>
               </span>
               <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                  roleMenuOpen ? 'rotate-180' : ''
+                className={`h-3.5 w-3.5 shrink-0 text-[#475569] transition-transform duration-200 ${
+                  profileMenuOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
             <AnimatePresence>
-              {roleMenuOpen && (
+              {profileMenuOpen && (
                 <motion.div
-                  role="listbox"
-                  aria-label="অ্যাডমিন রোল পরিবর্তন করুন"
+                  role="menu"
+                  aria-label="প্রোফাইল মেনু"
                   initial={{ opacity: 0, y: 6, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: EASE }}
-                  className="absolute right-0 mt-2 w-[305px] overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] p-2 shadow-[0_18px_44px_-14px_rgba(15,23,42,0.25)]"
+                  className="absolute right-0 mt-2 w-[276px] overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] p-2 shadow-[0_18px_44px_-14px_rgba(15,23,42,0.25)]"
                 >
-                  <div className="border-b border-[#EFE6D2] px-2.5 pb-2 pt-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                      লাইভ RBAC রোল সিমুলেটর (DNCC + DSCC)
-                    </p>
-                  </div>
-                  <div className="mt-1.5 space-y-1">
-                    {RBAC_ROLES.map((item) => {
-                      const selected = item.id === role.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onClick={() => {
-                            onSelectRole(item.id);
-                            setRoleMenuOpen(false);
-                          }}
-                          className={`flex w-full cursor-pointer items-start justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${
-                            selected
-                              ? 'bg-[#F59E0B]/15 ring-1 ring-[#F59E0B]/40'
-                              : 'hover:bg-[#FBF7EE]'
-                          }`}
+                  {/* Logged-in User Info Header + Read-Only Role Badge */}
+                  <div className="rounded-xl border border-[#EFE6D2] bg-[#FBF7EE] px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      {profile.avatarUrl && !avatarFailed ? (
+                        <img
+                          src={profile.avatarUrl}
+                          alt={profile.name}
+                          onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+                          className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[#009E5C]/40"
+                        />
+                      ) : (
+                        <span
+                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-bold ring-2 ring-[#009E5C]/35 ${profile.avatarBg}`}
                         >
-                          <div className="min-w-0">
-                            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0F172A]">
-                              <span
-                                className="h-2 w-2 shrink-0 rounded-full"
-                                style={{ backgroundColor: item.dotColor }}
-                              />
-                              <span className="truncate">{item.name}</span>
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-[#475569]">
-                              {item.scopeLabel}
-                            </p>
-                          </div>
-                          {selected && (
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" strokeWidth={2.8} />
-                          )}
-                        </button>
-                      );
-                    })}
+                          {profile.initials}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-bold text-[#0F2137]">
+                          {profile.name}
+                        </p>
+                        <p className="font-en truncate text-[11px] font-medium text-[#64748B]">
+                          {profile.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#CBEAD9] bg-[#F2FBF6] px-2 py-0.5 text-[10.5px] font-bold text-[#007A47]">
+                        <BadgeCheck className="h-3 w-3" />
+                        <span>{profile.displayRole}</span>
+                      </span>
+                      <span className="font-en rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#475569] ring-1 ring-[#E8DEC8]">
+                        {profile.officialId}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="mt-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onSelectTab('profile');
+                        setProfileMenuOpen(false);
+                      }}
+                      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition ${
+                        activeTab === 'profile'
+                          ? 'bg-[#F59E0B]/[0.14] text-[#991B1B]'
+                          : 'text-[#0F2137] hover:bg-[#FBF7EE]'
+                      }`}
+                    >
+                      <User className="h-4 w-4 text-[#009E5C]" />
+                      <span>আমার প্রোফাইল</span>
+                    </button>
+                  </div>
+
+                  {/* Divider + Red Logout */}
+                  <div className="mt-1.5 border-t border-[#EFE6D2] pt-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onLogout?.();
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-bold text-[#DC2626] transition hover:bg-rose-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>লগআউট</span>
+                    </button>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-
-          {/* Compact links to /landing & / */}
-          <a
-            href="/landing"
-            className="hidden cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-[#475569] transition-colors hover:bg-[#F59E0B]/[0.15] hover:text-[#991B1B] md:inline-flex"
-          >
-            <span>পাবলিক পেজ</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-
-          <a
-            href="/"
-            onClick={(e) => {
-              if (onOpenDriverApp) {
-                e.preventDefault();
-                onOpenDriverApp();
-              }
-            }}
-            className="hidden items-center gap-1 rounded-full border border-[#E8DEC8] bg-[#FFFCF5] px-2.5 py-1.5 text-[12px] font-bold text-[#059669] transition hover:bg-[#F59E0B]/15 xl:inline-flex"
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            <span>চালক অ্যাপ</span>
-          </a>
 
           {/* Mobile / Tablet Tab Menu Toggle */}
           <button
@@ -336,25 +362,27 @@ export default function AdminTopBar({
                 );
               })}
             </div>
-            <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#EFE6D2] pt-2 text-[12px] font-bold">
-              <a
-                href="/landing"
-                className="rounded-lg px-2.5 py-1 text-[#475569] hover:bg-[#F59E0B]/12"
-              >
-                পাবলিক পেজ ↗
-              </a>
-              <a
-                href="/"
-                onClick={(e) => {
-                  if (onOpenDriverApp) {
-                    e.preventDefault();
-                    onOpenDriverApp();
-                  }
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#EFE6D2] pt-2 text-[12px] font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('profile');
+                  setMobileNavOpen(false);
                 }}
-                className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[#059669]"
+                className="cursor-pointer rounded-lg px-2.5 py-1 text-[#0F2137] hover:bg-[#F59E0B]/12"
               >
-                চালক অ্যাপ ↗
-              </a>
+                আমার প্রোফাইল
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  onLogout?.();
+                }}
+                className="cursor-pointer rounded-lg bg-rose-50 px-2.5 py-1 text-[#DC2626]"
+              >
+                লগআউট
+              </button>
             </div>
           </motion.div>
         )}

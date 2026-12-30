@@ -54,7 +54,7 @@ const VOICE_PACK_CLIPS = [
 function inferLogActorRole(log) {
   if (log.actorRole) return log.actorRole;
   const actor = String(log.actor || '');
-  if (actor.includes('সুপার অ্যাডমিন') || actor.includes('Tasmin Sanjida')) {
+  if (actor.includes('সুপার অ্যাডমিন') || actor.includes('তাসমিন সানজিদা') || actor.includes('Tasmin Sanjida')) {
     return 'super_admin';
   }
   if (actor.includes('DNCC')) return 'dncc_admin';
@@ -358,7 +358,7 @@ export default function SmsAuditTab({
               অডিট লগ সংরক্ষিত
             </h2>
             <p className="mt-1.5 max-w-[460px] text-[13px] leading-relaxed text-[#475569]">
-              নিরাপত্তা ও স্বচ্ছতার স্বার্থে টাইমস্ট্যাম্পড অ্যাডমিন অডিট লগ শুধুমাত্র সুপার অ্যাডমিনের (Tasmin Sanjida) জন্য সংরক্ষিত।
+              নিরাপত্তা ও স্বচ্ছতার স্বার্থে টাইমস্ট্যাম্পড অ্যাডমিন অডিট লগ শুধুমাত্র সুপার অ্যাডমিনের (তাসমিন সানজিদা) জন্য সংরক্ষিত।
             </p>
           </div>
         )}

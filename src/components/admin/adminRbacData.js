@@ -22,7 +22,7 @@ export const RBAC_ROLES = [
     id: 'super_admin',
     name: 'সুপার অ্যাডমিন (DTCA / কেন্দ্রীয় কর্তৃপক্ষ)',
     shortBadge: 'সুপার অ্যাডমিন (DTCA)',
-    officer: 'Tasmin Sanjida',
+    officer: 'তাসমিন সানজিদা',
     scopeLabel: 'সমগ্র ঢাকা নেটওয়ার্ক • কেন্দ্রীয় গভর্নেন্স ও অডিট পর্যবেক্ষণ (Read-Only)',
     shift: 'সুপার অ্যাডমিন • ২৪/৭ কমান্ড',
     corpFilter: 'ALL',
@@ -990,7 +990,7 @@ export const INITIAL_FARE_RULES = {
   zoneViolationFine: 200,
   waitingPerMin: 2,
   maxRainSurchargePct: 10,
-  lastUpdatedBy: 'Tasmin Sanjida (সুপার অ্যাডমিন • DTCA)',
+  lastUpdatedBy: 'তাসমিন সানজিদা (সুপার অ্যাডমিন • DTCA)',
   lastUpdatedAt: 'আজ সকাল ০৯:০০',
 };
 
@@ -1164,7 +1164,7 @@ export const INITIAL_AUDIT_LOGS = [
   {
     id: 'aud-init-1',
     time: '১২:০১',
-    actor: 'Tasmin Sanjida (সুপার অ্যাডমিন • DTCA)',
+    actor: 'তাসমিন সানজিদা (সুপার অ্যাডমিন • DTCA)',
     actorRole: 'super_admin',
     category: 'সিস্টেম আর্কিটেকচার',
     detail: 'DTCA কেন্দ্রীয় কমান্ড সেন্টার (DNCC + DSCC), ১২-ফিচার RBAC এবং ৫-মিনিট GPS গ্রেস নীতিমালা সক্রিয় করা হয়েছে।',
@@ -1199,6 +1199,86 @@ export const ADMIN_ROLE_STORAGE_KEY = 'chaka_admin_role';
 
 export function getRoleById(roleId) {
   return RBAC_ROLES.find((r) => r.id === roleId) || RBAC_ROLES[0];
+}
+
+export const ADMIN_PROFILES = {
+  super_admin: {
+    name: 'তাসমিন সানজিদা',
+    displayRole: 'সুপার অ্যাডমিন (DTCA)',
+    officialId: 'DTCA-SA-01',
+    email: 'tasmin.sanjida@dtca.gov.bd',
+    corporation: 'DTCA কেন্দ্রীয় কর্তৃপক্ষ (DNCC + DSCC)',
+    initials: 'TS',
+    avatarUrl: '/avatars/super-admin.jpg',
+    avatarBg: 'bg-[#009E5C] text-white',
+    accessLevel: 'কেন্দ্রীয় গভর্নেন্স (Read-Only + অডিট ও নীতি)',
+  },
+  dncc_admin: {
+    name: 'ফারহানা ইয়াসমিন',
+    displayRole: 'DNCC অ্যাডমিন - উত্তর সিটি',
+    officialId: 'EMP-DNCC-042',
+    email: 'admin@dncc.gov.bd',
+    corporation: 'ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)',
+    initials: 'ফা',
+    avatarUrl: '/avatars/dncc-admin.jpg',
+    avatarBg: 'bg-[#D97706] text-white',
+    accessLevel: 'আঞ্চলিক পূর্ণ অপারেশনাল নিয়ন্ত্রণ (DNCC)',
+  },
+  dscc_admin: {
+    name: 'মাহমুদুল হাসান',
+    displayRole: 'DSCC অ্যাডমিন - দক্ষিণ সিটি',
+    officialId: 'EMP-DSCC-019',
+    email: 'admin@dscc.gov.bd',
+    corporation: 'ঢাকা দক্ষিণ সিটি কর্পোরেশন (DSCC)',
+    initials: 'মা',
+    avatarUrl: '/avatars/dscc-admin.jpg',
+    avatarBg: 'bg-[#059669] text-white',
+    accessLevel: 'আঞ্চলিক পূর্ণ অপারেশনাল নিয়ন্ত্রণ (DSCC)',
+  },
+  booth_operator: {
+    name: 'নুসরাত জাহান',
+    displayRole: 'বুথ অপারেটর',
+    officialId: 'BOOTH-02',
+    email: 'booth02@chaka.gov.bd',
+    corporation: 'মোহাম্মদপুর সিটি সহায়তা বুথ-০২',
+    initials: 'নু',
+    avatarUrl: '/avatars/booth-operator.jpg',
+    avatarBg: 'bg-[#0F2137] text-[#F59E0B]',
+    accessLevel: 'সীমিত অনবোর্ডিং ডেস্ক (শুধুমাত্র নিবন্ধন ও QR)',
+  },
+};
+
+export function getAdminProfile(role) {
+  const base = ADMIN_PROFILES[role?.id] || {
+    name: role?.officer || 'অ্যাডমিন কর্মকর্তা',
+    displayRole: role?.shortBadge || 'অ্যাডমিন',
+    officialId: 'CHAKA-ADM-01',
+    email: 'admin@chaka.gov.bd',
+    corporation: role?.scopeLabel || 'ঢাকা সিটি কর্পোরেশন',
+    initials: 'চা',
+    avatarBg: 'bg-[#009E5C] text-white',
+    accessLevel: 'প্রশাসনিক অ্যাক্সেস',
+  };
+
+  try {
+    const raw = localStorage.getItem('chaka_admin_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.role === role?.id && typeof parsed?.identifier === 'string') {
+        const idVal = parsed.identifier.trim();
+        if (idVal.includes('@')) {
+          return { ...base, email: idVal };
+        }
+        if (idVal) {
+          return { ...base, officialId: idVal };
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+
+  return base;
 }
 
 export function loadStoredAdminRoleId() {

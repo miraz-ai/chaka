@@ -67,7 +67,7 @@ function AlponaCanvasPattern() {
  * `/admin` — Complete 6-Tab, 12-Feature City Corporation Command Center App Shell.
  * Designed & developed by Afzal Hossain Miraz.
  */
-export default function AdminLanding({ onEnterAdmin }) {
+export default function AdminLanding() {
   const [roleId, setRoleId] = useState(loadStoredAdminRoleId);
   const [activeTab, setActiveTab] = useState(() =>
     loadStoredAdminRoleId() === 'booth_operator' ? 'registration' : 'map'
@@ -1050,6 +1050,15 @@ export default function AdminLanding({ onEnterAdmin }) {
     showFeedback('বাংলা ভয়েস প্রম্পট প্যাক v2.4 ব্রডকাস্ট সম্পন্ন ✓');
   }, [appendAudit, showFeedback]);
 
+  const handleLogout = useCallback(() => {
+    try {
+      localStorage.removeItem('chaka_admin_session');
+    } catch {
+      // Ignore storage errors
+    }
+    window.location.assign('/admin/login');
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       role,
@@ -1083,9 +1092,8 @@ export default function AdminLanding({ onEnterAdmin }) {
               activeTab={activeTab}
               onSelectTab={setActiveTab}
               role={role}
-              onSelectRole={handleRoleSwitch}
               summary={summary}
-              onOpenDriverApp={onEnterAdmin}
+              onLogout={handleLogout}
             />
           </div>
 

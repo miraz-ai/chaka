@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  Check,
   Eye,
   EyeOff,
   Lock,
@@ -20,7 +19,6 @@ import {
 } from 'lucide-react';
 import {
   ChakaWheel,
-  FolkCornerAccent,
   FolkMotif,
   RealisticQrSvg,
 } from '../components/landing/primitives';
@@ -36,9 +34,9 @@ const ADMIN_ROLES = [
     id: 'super_admin',
     label: 'সুপার অ্যাডমিন (DTCA / কেন্দ্রীয় কর্তৃপক্ষ)',
     shortLabel: 'সুপার অ্যাডমিন (DTCA)',
-    deptTag: 'DTCA কেন্দ্রীয় কর্তৃপক্ষ • Tasmin Sanjida (DNCC + DSCC)',
+    deptTag: 'কেন্দ্রীয় DTCA নিয়ন্ত্রণ কক্ষ',
     subtitle:
-      'Tasmin Sanjida (DNCC + DSCC) — সমগ্র ঢাকা নেটওয়ার্কের কেন্দ্রীয় গভর্নেন্স পর্যবেক্ষণ (Read-Only) ও অপরিবর্তনীয় অডিট রিভিউ',
+      'তাসমিন সানজিদা (DNCC + DSCC) — সমগ্র ঢাকা নেটওয়ার্কের কেন্দ্রীয় গভর্নেন্স পর্যবেক্ষণ (Read-Only) ও অপরিবর্তনীয় অডিট রিভিউ',
     idLabel: 'DTCA সুপার অ্যাডমিন ইমেইল অথবা আইডি',
     placeholder: 'tasmin.sanjida@dtca.gov.bd / DTCA-SA-01',
     sampleId: 'tasmin.sanjida@dtca.gov.bd',
@@ -75,7 +73,7 @@ const ADMIN_ROLES = [
     id: 'booth_operator',
     label: 'বুথ অপারেটর',
     shortLabel: 'বুথ অপারেটর',
-    deptTag: 'সিটি কর্পোরেশন সহায়তা বুথ ডেস্ক',
+    deptTag: 'মোহাম্মদপুর নিবন্ধন বুথ-০২',
     subtitle:
       'কাউন্টার বুথে চালক ও রিকশা NID নিবন্ধন আবেদন এন্ট্রি, প্রাথমিক যাচাই এবং সিটি অ্যাডমিনে প্রেরণ',
     idLabel: 'বুথ অপারেটর ইমেইল অথবা ডেস্ক আইডি',
@@ -86,47 +84,237 @@ const ADMIN_ROLES = [
   },
 ];
 
-// Real Dhaka road corridor: Dhanmondi 27 -> Asad Gate -> Mohammadpur -> Shyamoli -> Rokeya Sarani -> Mirpur 10
-const DHAKA_CORRIDOR_COORDS = [
-  [23.7509, 90.3752], // ধানমন্ডি ২৭ (Rapa Plaza)
-  [23.7546, 90.3746], // Satmasjid / Mirpur Rd connector
-  [23.7576, 90.3728], // Asad Gate
-  [23.7596, 90.3638], // মোহাম্মদপুর (Town Hall / Bus Stand)
-  [23.7672, 90.3651], // Ring Road / Shia Mosque
-  [23.7746, 90.3654], // Shyamoli Square
-  [23.7826, 90.3618], // Kalyanpur
-  [23.7908, 90.3698], // Shewrapara (Rokeya Sarani)
-  [23.7988, 90.3716], // Kazipara
-  [23.8069, 90.3687], // মিরপুর ১০ (Mirpur 10 Circle)
+// Real Dhaka road corridors per role
+const SUPER_ADMIN_CORRIDOR = [
+  [23.7465, 90.3802], // কলাবাগান
+  [23.7509, 90.3752], // ধানমন্ডি ২৭
+  [23.7576, 90.3728], // আসাদগেট
+  [23.7596, 90.3638], // মোহাম্মদপুর
+  [23.7672, 90.3651], // রিং রোড
+  [23.7746, 90.3654], // শ্যামলী
+  [23.7826, 90.3618], // কল্যাণপুর
+  [23.7908, 90.3698], // শেওড়াপাড়া
+  [23.7988, 90.3716], // কাজীপাড়া
+  [23.8069, 90.3687], // মিরপুর ১০
 ];
 
-const ZONE_A_POLYGON = [
-  [23.7478, 90.3585],
-  [23.7652, 90.3588],
-  [23.7658, 90.3782],
-  [23.7484, 90.3791],
+const DNCC_CORRIDOR = [
+  [23.7596, 90.3638], // মোহাম্মদপুর
+  [23.7672, 90.3651], // আদাবর / রিং রোড
+  [23.7746, 90.3654], // শ্যামলী
+  [23.7826, 90.3618], // কল্যাণপুর
+  [23.7908, 90.3698], // শেওড়াপাড়া
+  [23.7988, 90.3716], // কাজীপাড়া
+  [23.8069, 90.3687], // মিরপুর ১০
 ];
 
-const KEY_ZONES = [
-  {
-    name: 'ধানমন্ডি ২৭',
-    coords: [23.7509, 90.3752],
-    direction: 'right',
-    offset: [9, -2],
-  },
-  {
-    name: 'মোহাম্মদপুর',
-    coords: [23.7596, 90.3638],
-    direction: 'left',
-    offset: [-9, 0],
-  },
-  {
-    name: 'মিরপুর ১০',
-    coords: [23.8069, 90.3687],
-    direction: 'right',
-    offset: [9, 2],
-  },
+const DSCC_CORRIDOR = [
+  [23.7509, 90.3752], // ধানমন্ডি ২৭
+  [23.7495, 90.3768], // সোবহানবাগ / ধানমন্ডি
+  [23.7478, 90.3788], // কলাবাগান বাসস্ট্যান্ড
+  [23.7462, 90.3806], // কলাবাগান লেক রোড
 ];
+
+const DNCC_ZONE_POLYGON = [
+  [23.758, 90.3555],
+  [23.812, 90.3565],
+  [23.812, 90.377],
+  [23.758, 90.376],
+];
+
+const DSCC_ZONE_POLYGON = [
+  [23.7425, 90.369],
+  [23.756, 90.369],
+  [23.756, 90.3855],
+  [23.7425, 90.3855],
+];
+
+const BOOTH_02_CENTER = [23.7596, 90.3638];
+
+const ROLE_MAP_CONFIG = {
+  super_admin: {
+    headerTitle: 'কেন্দ্রীয় মনিটরিং • DNCC ও DSCC যৌথ করিডোর',
+    headerCode: 'ALL ZONES',
+    cardTitle: 'DTCA কন্ট্রোল',
+    cardBadge: 'অডিট সক্রিয়',
+    cardSubtitle: 'কেন্দ্রীয় গভর্নেন্স ও অডিট (Read-Only)',
+    deskLabel: 'নির্বাচিত ডেস্ক: কেন্দ্রীয় DTCA নিয়ন্ত্রণ কক্ষ',
+    cardBadgeTone: 'text-[#007A47]',
+    accentColor: '#009E5C',
+    route: SUPER_ADMIN_CORRIDOR,
+    polygons: [
+      { coords: DNCC_ZONE_POLYGON, color: '#009E5C', fillOpacity: 0.05 },
+      { coords: DSCC_ZONE_POLYGON, color: '#DC2626', fillOpacity: 0.05 },
+    ],
+    markers: [
+      { name: 'ধানমন্ডি ২৭', coords: [23.7509, 90.3752], direction: 'right', offset: [10, 0] },
+      { name: 'মোহাম্মদপুর', coords: [23.7596, 90.3638], direction: 'left', offset: [-10, 0] },
+      { name: 'মিরপুর ১০', coords: [23.8069, 90.3687], direction: 'top', offset: [0, -10] },
+    ],
+    paddingTopLeft: [64, 52],
+    paddingBottomRight: [64, 40],
+  },
+  dncc_admin: {
+    headerTitle: 'লাইভ করিডোর • মোহাম্মদপুর – মিরপুর ১০',
+    headerCode: 'DNCC • ZONE-A',
+    cardTitle: 'DNCC-14820',
+    cardBadge: 'NID যাচাইকৃত',
+    cardSubtitle: 'মোঃ কামাল হোসেন • সবুজ জোন (ZONE-A)',
+    deskLabel: 'নির্বাচিত ডেস্ক: ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)',
+    cardBadgeTone: 'text-[#007A47]',
+    accentColor: '#009E5C',
+    route: DNCC_CORRIDOR,
+    polygons: [{ coords: DNCC_ZONE_POLYGON, color: '#009E5C', fillOpacity: 0.06 }],
+    markers: [
+      { name: 'মোহাম্মদপুর', coords: [23.7596, 90.3638], direction: 'left', offset: [-10, 0] },
+      { name: 'আদাবর', coords: [23.7672, 90.3651], direction: 'right', offset: [10, 0] },
+      { name: 'মিরপুর ১০', coords: [23.8069, 90.3687], direction: 'top', offset: [0, -10] },
+    ],
+    paddingTopLeft: [76, 52],
+    paddingBottomRight: [64, 38],
+  },
+  dscc_admin: {
+    headerTitle: 'লাইভ করিডোর • ধানমন্ডি ২৭ – কলাবাগান',
+    headerCode: 'DSCC • ZONE-B',
+    cardTitle: 'DSCC-16209',
+    cardBadge: 'NID যাচাইকৃত',
+    cardSubtitle: 'মোঃ রাহুল আক্তার • লাল জোন (ZONE-B)',
+    deskLabel: 'নির্বাচিত ডেস্ক: ঢাকা দক্ষিণ সিটি কর্পোরেশন (DSCC)',
+    cardBadgeTone: 'text-[#DC2626]',
+    accentColor: '#DC2626',
+    route: DSCC_CORRIDOR,
+    polygons: [{ coords: DSCC_ZONE_POLYGON, color: '#DC2626', fillOpacity: 0.07 }],
+    markers: [
+      { name: 'ধানমন্ডি ২৭', coords: [23.7509, 90.3752], direction: 'right', offset: [10, 0] },
+      { name: 'কলাবাগান', coords: [23.7462, 90.3806], direction: 'bottom', offset: [0, 10] },
+    ],
+    paddingTopLeft: [56, 48],
+    paddingBottomRight: [82, 48],
+  },
+  booth_operator: {
+    headerTitle: 'নিবন্ধন বুথ • মোহাম্মদপুর বুথ-০২',
+    headerCode: 'BOOTH-02',
+    cardTitle: 'BOOTH-02',
+    cardBadge: 'বুথ সচল',
+    cardSubtitle: 'নিবন্ধন ও NID যাচাই ডেস্ক',
+    deskLabel: 'নির্বাচিত ডেস্ক: মোহাম্মদপুর নিবন্ধন বুথ-০২',
+    cardBadgeTone: 'text-[#007A47]',
+    accentColor: '#009E5C',
+    route: [],
+    center: BOOTH_02_CENTER,
+    zoom: 15,
+    polygons: [
+      {
+        coords: [
+          [23.7575, 90.3608],
+          [23.7618, 90.3608],
+          [23.7618, 90.3668],
+          [23.7575, 90.3668],
+        ],
+        color: '#009E5C',
+        fillOpacity: 0.08,
+      },
+    ],
+    markers: [
+      { name: 'মোহাম্মদপুর বুথ-০২', coords: BOOTH_02_CENTER, direction: 'bottom', offset: [0, 12] },
+    ],
+  },
+};
+
+/**
+ * Simplified pill-style navbar exclusively for `/admin/login`.
+ * Matches the `/landing` floating pill aesthetic without public section clutter.
+ */
+function AdminLoginNavbar() {
+  const reduce = useReducedMotion();
+  const [brandHovered, setBrandHovered] = useState(false);
+
+  return (
+    <motion.header
+      initial={{ y: -36, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.75, ease: EASE }}
+      className="fixed inset-x-0 top-3.5 z-50 px-3 sm:top-4 sm:px-6"
+    >
+      <nav
+        aria-label="প্রশাসনিক লগইন নেভিগেশন"
+        className="relative mx-auto flex max-w-6xl items-center justify-between gap-2.5 overflow-hidden rounded-full border border-[#F3D299] py-2 pl-2 pr-2.5 shadow-[0_12px_34px_-16px_rgba(120,72,10,0.24)] backdrop-blur-md"
+        style={{ backgroundColor: 'rgba(250, 245, 235, 0.90)' }}
+      >
+        {/* Faded Dhaka rickshaw-art floral motif watermark */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            maskImage: 'linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)',
+            WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)',
+          }}
+        >
+          <FolkMotif opacity={0.38} />
+        </div>
+
+        {/* Ultra-thin golden-marigold top highlight */}
+        <span className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#EAB308]/75 to-transparent" />
+
+        {/* Left — Bare Chaka wheel emblem (z-20) + চাকা & subtitle revealing smoothly like /landing */}
+        <a
+          href="/landing"
+          onMouseEnter={() => setBrandHovered(true)}
+          onMouseLeave={() => setBrandHovered(false)}
+          className="group relative z-10 flex items-center pl-1.5 pr-2 transition-transform active:scale-[0.98]"
+        >
+          <motion.span
+            initial={reduce ? false : { rotate: -360 }}
+            animate={{ rotate: 0 }}
+            transition={{ duration: 1.5, ease: EASE }}
+            className="relative z-20 inline-flex shrink-0 items-center justify-center"
+          >
+            <motion.span
+              animate={{ rotate: brandHovered && !reduce ? 120 : 0 }}
+              transition={{ duration: 1.15, ease: EASE }}
+              className="inline-flex"
+            >
+              <ChakaWheel size={38} />
+            </motion.span>
+          </motion.span>
+
+          <span className="relative z-10 overflow-hidden py-0.5">
+            <motion.span
+              initial={reduce ? false : { x: '-100%', opacity: 0 }}
+              animate={{ x: '0%', opacity: 1 }}
+              transition={{ duration: 1.3, delay: 0.15, ease: EASE }}
+              className="flex flex-col pl-2.5 leading-none"
+            >
+              <span className="text-[20px] font-bold tracking-tight text-[#0F172A] sm:text-[21px]">
+                চাকা
+              </span>
+              <span className="mt-1 hidden text-[10.5px] font-medium text-slate-600 sm:inline">
+                ডিজিটাল রিকশা নিবন্ধন ও নিরাপত্তা প্ল্যাটফর্ম
+              </span>
+            </motion.span>
+          </span>
+        </a>
+
+        {/* Right — Compact প্রশাসনিক পোর্টাল pill + ← ল্যান্ডিং পেজে ফিরুন */}
+        <div className="relative z-10 flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full border border-[#CBEAD9] bg-[#F2FBF6] px-3 py-1.5 text-[12px] font-semibold text-[#007A47] sm:inline-flex">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>প্রশাসনিক পোর্টাল</span>
+          </span>
+
+          <motion.a
+            href="/landing"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DEC8] bg-[#FFFDF8] px-3.5 py-2 text-[12.5px] font-bold text-[#0F2137] shadow-[0_3px_10px_-4px_rgba(120,72,10,0.2)] transition-colors hover:border-[#F59E0B]/55 hover:bg-white hover:text-[#991B1B]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+            <span className="whitespace-nowrap">ল্যান্ডিং পেজে ফিরুন</span>
+          </motion.a>
+        </div>
+      </nav>
+    </motion.header>
+  );
+}
 
 /** Interpolate a smooth position at normalized progress t in [0, 1] along a polyline */
 function interpolateAlongCoords(pts, t) {
@@ -157,15 +345,20 @@ function interpolateAlongCoords(pts, t) {
 }
 
 /**
- * Live Dhaka Monitoring Stage powered by real Leaflet + CartoDB Positron light tiles.
- * Connects Mohammadpur, Dhanmondi 27, and Mirpur 10 along real Dhaka coordinates
- * with smooth gliding verified rickshaw markers and floating CHAKA micro-cards.
+ * Dynamic Role-Synced Dhaka Monitoring Stage powered by real Leaflet + OpenStreetMap tiles.
+ * Updates corridor header, zone polygons, route polyline, markers, floating card, and desk label
+ * cleanly when the user selects any of the 4 RBAC profiles.
  */
 function DhakaCorridorStage({ activeRole }) {
   const reduce = useReducedMotion();
   const mapHostRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const overlayLayerRef = useRef(null);
+  const rafRef = useRef(null);
 
+  const cfg = ROLE_MAP_CONFIG[activeRole.id] || ROLE_MAP_CONFIG.super_admin;
+
+  // 1) Initialize base Leaflet map once
   useEffect(() => {
     const el = mapHostRef.current;
     if (!el || mapInstanceRef.current) return undefined;
@@ -183,166 +376,194 @@ function DhakaCorridorStage({ activeRole }) {
       keyboard: false,
     });
 
-    // Free OpenStreetMap tiles (no API key needed)
+    map.attributionControl.setPosition('bottomright');
+
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; OpenStreetMap',
     }).addTo(map);
 
-    // Subtle Mohammadpur–Dhanmondi ZONE-A green tint polygon
-    L.polygon(ZONE_A_POLYGON, {
-      color: '#009E5C',
-      weight: 1.2,
-      opacity: 0.35,
-      fillColor: '#009E5C',
-      fillOpacity: 0.05,
-      dashArray: '5 5',
-      interactive: false,
-    }).addTo(map);
-
-    // Crisp white road casing + verified emerald (#009E5C) corridor polyline
-    L.polyline(DHAKA_CORRIDOR_COORDS, {
-      color: '#FFFFFF',
-      weight: 7.5,
-      opacity: 0.92,
-      lineCap: 'round',
-      lineJoin: 'round',
-      interactive: false,
-    }).addTo(map);
-
-    const routeLine = L.polyline(DHAKA_CORRIDOR_COORDS, {
-      color: '#009E5C',
-      weight: 3.8,
-      opacity: 0.95,
-      lineCap: 'round',
-      lineJoin: 'round',
-      interactive: false,
-    }).addTo(map);
-
-    // Key zone anchor pins + non-overlapping Bangla tooltips
-    const stationIcon = L.divIcon({
-      className: 'chaka-admin-map-div',
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
-      html: `<span style="display:block;width:12px;height:12px;border-radius:9999px;background:#FFFFFF;border:2.5px solid #0F2137;box-shadow:0 2px 6px rgba(15,33,55,0.18);"></span>`,
-    });
-
-    KEY_ZONES.forEach((zone) => {
-      L.marker(zone.coords, {
-        icon: stationIcon,
-        interactive: false,
-        zIndexOffset: 500,
-      })
-        .addTo(map)
-        .bindTooltip(zone.name, {
-          permanent: true,
-          direction: zone.direction,
-          offset: zone.offset,
-          className: 'chaka-admin-zone-tip',
-        });
-    });
-
-    const fitCorridor = () => {
-      map.fitBounds(routeLine.getBounds(), {
-        paddingTopLeft: [58, 66],
-        paddingBottomRight: [68, 62],
-        animate: false,
-      });
-    };
-    fitCorridor();
-
-    // 3 verified rickshaw markers with subtle pulsing emerald aura
-    const createRickshawIcon = () =>
-      L.divIcon({
-        className: 'chaka-admin-map-div',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        html: `<div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
-          <span class="chaka-admin-rk-aura"></span>
-          <span style="position:relative;width:11px;height:11px;border-radius:9999px;background:#009E5C;border:2.2px solid #FFFFFF;box-shadow:0 2px 6px rgba(15,33,55,0.28);"></span>
-        </div>`,
-      });
-
-    // Rickshaw 1: Northbound full corridor (Dhanmondi 27 -> Mohammadpur -> Mirpur 10)
-    // Rickshaw 2: Southbound full corridor (Mirpur 10 -> Mohammadpur -> Dhanmondi 27)
-    // Rickshaw 3: Local ZONE-A shuttle (Dhanmondi 27 <-> Mohammadpur <-> Shyamoli)
-    const localShuttleCoords = DHAKA_CORRIDOR_COORDS.slice(0, 6);
-    const movers = [
-      {
-        marker: L.marker(interpolateAlongCoords(DHAKA_CORRIDOR_COORDS, 0.16), {
-          icon: createRickshawIcon(),
-          interactive: false,
-          zIndexOffset: 800,
-        }).addTo(map),
-        path: DHAKA_CORRIDOR_COORDS,
-        phase: 0.16,
-        speed: 1 / 19000,
-        reverse: false,
-      },
-      {
-        marker: L.marker(interpolateAlongCoords(DHAKA_CORRIDOR_COORDS, 0.74), {
-          icon: createRickshawIcon(),
-          interactive: false,
-          zIndexOffset: 810,
-        }).addTo(map),
-        path: DHAKA_CORRIDOR_COORDS,
-        phase: 0.26,
-        speed: 1 / 22000,
-        reverse: true,
-      },
-      {
-        marker: L.marker(interpolateAlongCoords(localShuttleCoords, 0.52), {
-          icon: createRickshawIcon(),
-          interactive: false,
-          zIndexOffset: 820,
-        }).addTo(map),
-        path: localShuttleCoords,
-        phase: 0.52,
-        speed: 1 / 14500,
-        pingPong: true,
-      },
-    ];
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    let rafId = null;
-    if (!prefersReduced) {
-      let prevTime = performance.now();
-      const tick = (now) => {
-        const dt = now - prevTime;
-        prevTime = now;
-        movers.forEach((m) => {
-          m.phase = (m.phase + dt * m.speed) % 1;
-          let t = m.phase;
-          if (m.pingPong) {
-            t = m.phase < 0.5 ? m.phase * 2 : (1 - m.phase) * 2;
-          } else if (m.reverse) {
-            t = 1 - m.phase;
-          }
-          m.marker.setLatLng(interpolateAlongCoords(m.path, t));
-        });
-        rafId = requestAnimationFrame(tick);
-      };
-      rafId = requestAnimationFrame(tick);
-    }
-
+    overlayLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
-      fitCorridor();
     });
     ro.observe(el);
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
       ro.disconnect();
       map.remove();
       mapInstanceRef.current = null;
+      overlayLayerRef.current = null;
     };
   }, []);
+
+  // 2) Dynamically redraw polygons, corridor route, markers, and animated rickshaws on role change
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = overlayLayerRef.current;
+    if (!map || !layer) return undefined;
+
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    layer.clearLayers();
+
+    // Zone polygons
+    (cfg.polygons || []).forEach((poly) => {
+      L.polygon(poly.coords, {
+        color: poly.color,
+        weight: 1.4,
+        opacity: 0.48,
+        fillColor: poly.color,
+        fillOpacity: poly.fillOpacity,
+        dashArray: '5 5',
+        interactive: false,
+      }).addTo(layer);
+    });
+
+    // Corridor route polyline (when applicable)
+    let routeLine = null;
+    if (cfg.route && cfg.route.length > 1) {
+      L.polyline(cfg.route, {
+        color: '#FFFFFF',
+        weight: 7.5,
+        opacity: 0.94,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(layer);
+
+      routeLine = L.polyline(cfg.route, {
+        color: cfg.accentColor,
+        weight: 3.8,
+        opacity: 0.96,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(layer);
+    }
+
+    // Station / Booth markers with clean non-overlapping tooltips
+    const stationIcon = L.divIcon({
+      className: 'chaka-admin-map-div',
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+      html: `<span style="display:block;width:12px;height:12px;border-radius:9999px;background:#FFFFFF;border:2.5px solid #0F2137;box-shadow:0 2px 6px rgba(15,33,55,0.2);"></span>`,
+    });
+
+    const boothIcon = L.divIcon({
+      className: 'chaka-admin-map-div',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      html: `<div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
+        <span class="chaka-admin-rk-aura" style="background:rgba(0,158,92,0.34);"></span>
+        <span style="position:relative;width:16px;height:16px;border-radius:9999px;background:#009E5C;border:3px solid #FFFFFF;box-shadow:0 3px 10px rgba(15,33,55,0.32);"></span>
+      </div>`,
+    });
+
+    (cfg.markers || []).forEach((m) => {
+      L.marker(m.coords, {
+        icon: activeRole.id === 'booth_operator' ? boothIcon : stationIcon,
+        interactive: false,
+        zIndexOffset: 500,
+      })
+        .addTo(layer)
+        .bindTooltip(m.name, {
+          permanent: true,
+          direction: m.direction,
+          offset: m.offset,
+          className: 'chaka-admin-zone-tip',
+        });
+    });
+
+    // Camera fit/zoom per role
+    if (routeLine) {
+      map.fitBounds(routeLine.getBounds(), {
+        paddingTopLeft: cfg.paddingTopLeft || [54, 84],
+        paddingBottomRight: cfg.paddingBottomRight || [56, 62],
+        animate: true,
+        duration: 0.55,
+      });
+    } else if (cfg.center) {
+      map.setView(cfg.center, cfg.zoom || 15, {
+        animate: true,
+        duration: 0.55,
+      });
+    }
+
+    // Animated verified rickshaw markers along active corridor
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (cfg.route && cfg.route.length > 1) {
+      const auraColor =
+        cfg.accentColor === '#DC2626'
+          ? 'rgba(220, 38, 38, 0.34)'
+          : 'rgba(0, 158, 92, 0.32)';
+
+      const createRickshawIcon = () =>
+        L.divIcon({
+          className: 'chaka-admin-map-div',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          html: `<div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
+            <span class="chaka-admin-rk-aura" style="background:${auraColor};"></span>
+            <span style="position:relative;width:11px;height:11px;border-radius:9999px;background:${cfg.accentColor};border:2.2px solid #FFFFFF;box-shadow:0 2px 6px rgba(15,33,55,0.28);"></span>
+          </div>`,
+        });
+
+      const movers = [
+        {
+          marker: L.marker(interpolateAlongCoords(cfg.route, 0.2), {
+            icon: createRickshawIcon(),
+            interactive: false,
+            zIndexOffset: 800,
+          }).addTo(layer),
+          phase: 0.2,
+          speed: 1 / 17000,
+          reverse: false,
+        },
+        {
+          marker: L.marker(interpolateAlongCoords(cfg.route, 0.72), {
+            icon: createRickshawIcon(),
+            interactive: false,
+            zIndexOffset: 810,
+          }).addTo(layer),
+          phase: 0.28,
+          speed: 1 / 20000,
+          reverse: true,
+        },
+      ];
+
+      if (!prefersReduced) {
+        let prevTime = performance.now();
+        const tick = (now) => {
+          const dt = now - prevTime;
+          prevTime = now;
+          movers.forEach((m) => {
+            m.phase = (m.phase + dt * m.speed) % 1;
+            const t = m.reverse ? 1 - m.phase : m.phase;
+            m.marker.setLatLng(interpolateAlongCoords(cfg.route, t));
+          });
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    }
+
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [activeRole.id, cfg]);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#E2D9C5] bg-[#FAF8F3] p-3.5 shadow-[0_18px_40px_-26px_rgba(15,33,55,0.2)] sm:p-4">
@@ -351,10 +572,10 @@ function DhakaCorridorStage({ activeRole }) {
           filter: grayscale(35%) contrast(0.95) brightness(1.03);
         }
         .chaka-admin-login-map .leaflet-control-attribution {
-          background: rgba(250, 248, 243, 0.82) !important;
+          background: rgba(250, 248, 243, 0.88) !important;
           color: #64748B !important;
           font-size: 9px !important;
-          padding: 1px 5px !important;
+          padding: 1px 6px !important;
           border-top-left-radius: 6px;
         }
         .chaka-admin-map-div {
@@ -362,15 +583,15 @@ function DhakaCorridorStage({ activeRole }) {
           border: 0 !important;
         }
         .chaka-admin-zone-tip {
-          background: rgba(255, 255, 255, 0.94);
+          background: rgba(255, 255, 255, 0.96);
           color: #0F2137;
-          border: 1px solid #E2D9C5;
-          border-radius: 8px;
-          padding: 2px 7px;
+          border: 1px solid #DFD5BF;
+          border-radius: 9999px;
+          padding: 2px 8px;
           font-family: 'Hind Siliguri', sans-serif;
-          font-size: 11.5px;
-          font-weight: 600;
-          box-shadow: 0 4px 12px -4px rgba(15, 33, 55, 0.16);
+          font-size: 11px;
+          font-weight: 700;
+          box-shadow: 0 2px 8px rgba(15, 33, 55, 0.14);
           white-space: nowrap;
         }
         .chaka-admin-zone-tip::before {
@@ -395,95 +616,88 @@ function DhakaCorridorStage({ activeRole }) {
         }
       `}</style>
 
-      {/* Top Instrument Strip */}
-      <div className="mb-3 flex items-center justify-between border-b border-[#ECE5D5] pb-2.5 text-[11.5px]">
-        <div className="flex items-center gap-2 font-semibold text-[#0F2137]">
-          <span className="h-2 w-2 rounded-full bg-[#009E5C]" />
-          <span>লাইভ করিডোর • মোহাম্মদপুর – ধানমন্ডি ২৭ – মিরপুর ১০</span>
-        </div>
-        <span className="font-en text-[11px] font-medium text-[#64748B] tabular-nums">
-          ZONE-A · ZONE-B
-        </span>
+      {/* Top Instrument Strip — Dynamic per Role with Smooth Transition */}
+      <div className="mb-3 min-h-[26px] border-b border-[#ECE5D5] pb-2.5 text-[11.5px]">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`hdr-${activeRole.id}`}
+            initial={reduce ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2 font-semibold text-[#0F2137]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: cfg.accentColor }}
+              />
+              <span>{cfg.headerTitle}</span>
+            </div>
+            <span className="font-en rounded-full border border-[#E2D9C5] bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-[#475569] tabular-nums">
+              {cfg.headerCode}
+            </span>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Real Leaflet CartoDB Positron Map Stage */}
-      <div className="chaka-admin-login-map relative isolate h-[264px] w-full overflow-hidden rounded-xl border border-[#E8E0CE] bg-[#F2EFE9] sm:h-[292px]">
+      {/* Role Info Banner Strip — Normal Block Flow ABOVE the Leaflet Map (z-10, No Overlay) */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`bnr-${activeRole.id}`}
+          initial={reduce ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduce ? undefined : { opacity: 0, y: -5 }}
+          transition={{ duration: 0.28, ease: EASE }}
+          className="relative z-10 mb-3 flex w-full items-center gap-3 rounded-xl border border-[#E6DEC8] bg-white px-3 py-2.5 shadow-[0_6px_16px_-12px_rgba(15,33,55,0.18)] transition-shadow hover:shadow-[0_10px_22px_-12px_rgba(15,33,55,0.24)]"
+        >
+          <div className="h-9 w-9 shrink-0 rounded-lg border border-[#ECE5D5] bg-[#FAF8F3] p-1">
+            <RealisticQrSvg className="h-full w-full" />
+          </div>
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-en text-[12.5px] font-bold text-[#0F2137] tabular-nums">
+                {cfg.cardTitle}
+              </span>
+              <span className="text-[#CBD5E1]">•</span>
+              <span
+                className={`inline-flex items-center gap-0.5 text-[11.5px] font-semibold ${cfg.cardBadgeTone}`}
+              >
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+                <span>{cfg.cardBadge}</span>
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-[11.5px] text-[#526071]">
+              {cfg.cardSubtitle}
+            </p>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Pure Leaflet OpenStreetMap Stage — z-0, overflow-hidden, Zero Floating Overlays */}
+      <div className="chaka-admin-login-map relative z-0 isolate h-[272px] w-full overflow-hidden rounded-xl border border-[#E8E0CE] bg-[#F2EFE9] sm:h-[296px]">
         <div
           ref={mapHostRef}
           className="absolute inset-0 z-0 h-full w-full"
           role="region"
           aria-label="ঢাকা রিকশা জোন করিডোর লাইভ মানচিত্র"
         />
-
-        {/* Micro-Card 1 (Top-Left): Verified Plate Preview (`DNCC-14820 • NID যাচাইকৃত`) */}
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={
-            reduce
-              ? { opacity: 1, y: 0 }
-              : { opacity: 1, y: [0, -2.5, 0] }
-          }
-          transition={
-            reduce
-              ? { duration: 0.3 }
-              : {
-                  opacity: { duration: 0.55, delay: 0.3, ease: EASE },
-                  y: { duration: 5.4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 },
-                }
-          }
-          className="pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-2.5 rounded-xl border border-[#E6DEC8]/95 bg-white/88 px-3 py-2 shadow-[0_10px_24px_-14px_rgba(15,33,55,0.22)] backdrop-blur-md"
-        >
-          <div className="h-9 w-9 shrink-0 rounded-lg border border-[#ECE5D5] bg-[#FAF8F3]/90 p-1">
-            <RealisticQrSvg className="h-full w-full" />
-          </div>
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="font-en text-[12px] font-semibold text-[#0F2137] tabular-nums">
-                DNCC-14820
-              </span>
-              <span className="text-[#CBD5E1]">•</span>
-              <span className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-[#007A47]">
-                <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
-                NID যাচাইকৃত
-              </span>
-            </div>
-            <p className="mt-0.5 text-[11px] text-[#526071]">
-              মোঃ কামাল হোসেন • সবুজ জোন (ZONE-A)
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Micro-Card 2 (Bottom-Right): Fare Integrity Pill (`সরকারি ৪৭৳ • রুট স্থিতিশীল`) */}
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 10 }}
-          animate={
-            reduce
-              ? { opacity: 1, y: 0 }
-              : { opacity: 1, y: [0, 2.5, 0] }
-          }
-          transition={
-            reduce
-              ? { duration: 0.3 }
-              : {
-                  opacity: { duration: 0.55, delay: 0.6, ease: EASE },
-                  y: { duration: 5.8, repeat: Infinity, ease: 'easeInOut', delay: 0.85 },
-                }
-          }
-          className="pointer-events-none absolute bottom-5 right-3 z-[500] inline-flex items-center gap-2 rounded-xl border border-[#E6DEC8]/95 bg-white/88 px-3 py-2 text-[12px] shadow-[0_10px_24px_-14px_rgba(15,33,55,0.22)] backdrop-blur-md"
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E6F7EE] text-[#007A47]">
-            <Check className="h-3 w-3" strokeWidth={2.2} />
-          </span>
-          <span className="font-medium text-[#0F2137] tabular-nums">
-            সরকারি ৪৭৳ <span className="text-[#CBD5E1]">•</span>{' '}
-            <span className="text-[#007A47]">রুট স্থিতিশীল</span>
-          </span>
-        </motion.div>
       </div>
 
       {/* Active Role Context Strip inside Stage Footer */}
-      <div className="mt-3 flex items-center justify-between text-[12px] text-[#526071]">
-        <span>নির্বাচিত ডেস্ক: {activeRole.deptTag}</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#526071]">
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={`dsk-${activeRole.id}`}
+            initial={reduce ? false : { opacity: 0, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, y: -3 }}
+            transition={{ duration: 0.24, ease: EASE }}
+            className="font-medium text-[#0F2137]"
+          >
+            {cfg.deskLabel}
+          </motion.span>
+        </AnimatePresence>
         <span className="font-medium text-[#007A47]">২৪/৭ মনিটরিং সচল</span>
       </div>
     </div>
@@ -574,54 +788,32 @@ export default function AdminLogin() {
         `}</style>
 
         {/* ================================================================= */}
-        {/* MINIMAL TOP BAR — CHAKA Brand + Back to Public Page (`/landing`)  */}
+        {/* SIMPLIFIED PILL NAVBAR — Exact `/landing` Theme for Admin Login   */}
         {/* ================================================================= */}
-        <header className="relative z-20 border-b border-[#E6DEC8] bg-[#FAF9F6]/92 backdrop-blur-sm">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
-            <a href="/landing" className="inline-flex items-center gap-2.5">
-              <ChakaWheel size={32} />
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-[20px] font-semibold tracking-tight text-[#0F2137]">
-                  চাকা
-                </span>
-                <span className="hidden border-l border-[#DDD5C4] pl-2.5 text-[12.5px] font-medium text-[#526071] sm:inline">
-                  সিটি কর্পোরেশন নিয়ন্ত্রণ কক্ষ
-                </span>
-              </div>
-            </a>
-
-            <a
-              href="/landing"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-transparent px-3 py-1.5 text-[13px] font-medium text-[#475569] transition-colors hover:border-[#E6DEC8] hover:bg-[#F4EFE6] hover:text-[#0F2137]"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-              <span>পাবলিক পেজে ফিরুন</span>
-            </a>
-          </div>
-        </header>
+        <AdminLoginNavbar />
 
         {/* ================================================================= */}
         {/* SPLIT-SCREEN MAIN WORKSPACE (Light Warm Left + Crisp White Right) */}
         {/* ================================================================= */}
         <main className="grid flex-1 lg:grid-cols-[1.06fr_0.94fr]">
           {/* LEFT PANEL — Bespoke Warm Cream CHAKA Visual & Editorial Copy */}
-          <section className="relative flex flex-col justify-center overflow-hidden border-b border-[#E6DEC8] bg-[#F4EFE6] px-5 py-10 sm:px-10 lg:border-b-0 lg:border-r lg:px-14 lg:py-12">
-            {/* Subtle Rickshaw-Art Top Accent Bar */}
-            <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-[3px]">
-              <span className="flex-1 bg-[#059669]" />
-              <span className="flex-1 bg-[#F59E0B]" />
-              <span className="flex-1 bg-[#DC2626]" />
-            </div>
-
-            {/* Quiet Corner Heritage Vine Flourish (Never behind text) */}
-            <FolkCornerAccent className="absolute right-3 top-3 opacity-45" />
-
-            <div className="relative mx-auto w-full max-w-[540px]">
+          <section className="relative flex flex-col justify-center overflow-hidden border-b border-[#E6DEC8] bg-[#F4EFE6] px-5 pb-10 pt-28 sm:px-10 sm:pt-32 lg:border-b-0 lg:border-r lg:px-14 lg:pb-12 lg:pt-32">
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.12, ease: EASE }}
+              className="relative mx-auto w-full max-w-[540px]"
+            >
               {/* Animated Dhaka Corridor Stage */}
               <DhakaCorridorStage activeRole={activeRole} />
 
               {/* Editorial Bangla Headline & Context */}
-              <div className="mt-7">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, delay: 0.28, ease: EASE }}
+                className="mt-7"
+              >
                 <div className="mb-2.5 flex items-center gap-2">
                   <span className="flex h-[3px] w-9 overflow-hidden rounded-full">
                     <span className="flex-1 bg-[#059669]" />
@@ -629,7 +821,7 @@ export default function AdminLogin() {
                     <span className="flex-1 bg-[#DC2626]" />
                   </span>
                   <span className="text-[12px] font-medium text-[#526071]">
-                    ঢাকা উত্তর ও দক্ষিণ সিটি কর্পোরেশন পাইলট অবকাঠামো
+                    ঢাকা উত্তর ও দক্ষিণ সিটি কর্পোরেশন সমন্বিত অবকাঠামো
                   </span>
                 </div>
 
@@ -643,16 +835,16 @@ export default function AdminLogin() {
                 <p className="mt-2.5 text-[14px] leading-relaxed text-[#475569]">
                   NID-ভিত্তিক চালক নিবন্ধন, টেম্পার-প্রুফ QR প্লেট, অনুমোদিত জোন করিডোর, সরকারি ভাড়া স্থিতিশীলতা এবং ৯৯৯ জরুরি SOS ও অভিযোগ সেলের কেন্দ্রীয় পরিচালনা পোর্টাল।
                 </p>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           </section>
 
           {/* RIGHT PANEL — Clean, Authoritative Official Admin Login Form */}
-          <section className="flex flex-col items-center justify-center bg-[#FAF9F6] px-4 py-10 sm:px-8 lg:px-12 lg:py-12">
+          <section className="flex flex-col items-center justify-center bg-[#FAF9F6] px-4 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-12 lg:pt-32">
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: EASE }}
+              transition={{ duration: 0.65, delay: 0.2, ease: EASE }}
               className="w-full max-w-[440px]"
             >
               <div className="overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-6 shadow-[0_16px_42px_-26px_rgba(15,33,55,0.16)] sm:p-8">
@@ -710,7 +902,7 @@ export default function AdminLogin() {
                           {active && (
                             <motion.span
                               layoutId="admin-role-active-pill"
-                              transition={{ duration: 0.24, ease: EASE }}
+                              transition={{ type: 'spring', stiffness: 400, damping: 34 }}
                               className="pointer-events-none absolute inset-0 rounded-lg border border-[#E2D9C5] bg-white shadow-[0_1px_2px_rgba(15,33,55,0.06)]"
                             />
                           )}
@@ -856,26 +1048,32 @@ export default function AdminLogin() {
                   </div>
 
                   {/* Single Solid Primary CTA */}
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={submitting}
-                    className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#009E5C] text-[14.5px] font-semibold text-white transition-colors hover:bg-[#00874E] active:scale-[0.99] disabled:opacity-70"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: 0.22, ease: EASE }}
+                    className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#009E5C] text-[14.5px] font-semibold text-white transition-colors hover:bg-[#00874E] disabled:opacity-70"
                   >
                     <span>{submitting ? 'নিয়ন্ত্রণ কক্ষে প্রবেশ হচ্ছে...' : 'প্রবেশ করুন'}</span>
                     <ArrowRight className="h-4 w-4" strokeWidth={1.85} />
-                  </button>
+                  </motion.button>
                 </form>
 
                 {/* Single Subtle Outline/Text Link for Presentation Demo Login */}
                 <div className="mt-3">
-                  <button
+                  <motion.button
                     type="button"
                     disabled={submitting}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: 0.22, ease: EASE }}
                     onClick={() => completeNavigation('demo')}
                     className="flex h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-[#E6DEC8] bg-[#FAF8F3] px-4 text-[13px] font-medium text-[#0F2137] transition-colors hover:border-[#009E5C]/45 hover:bg-[#F2FBF6] hover:text-[#007A47] disabled:opacity-60"
                   >
                     ডেমো প্যানেলে সরাসরি প্রবেশ করুন →
-                  </button>
+                  </motion.button>
                 </div>
 
                 {/* Animated Role Access Scope Note */}

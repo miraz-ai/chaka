@@ -289,7 +289,7 @@ export default function Hero({ onCamera, scanState }) {
             className="inline-flex items-center gap-2 rounded-full border border-[#F3D299] bg-[#FAF5EB] px-3.5 py-1.5 text-[12.5px] font-bold text-amber-900"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-            ডিজিটাল রিকশা ব্যবস্থাপনা • সিটি কর্পোরেশন পাইলট প্রজেক্ট
+            ডিজিটাল রিকশা ব্যবস্থাপনা • DNCC ও DSCC সমন্বিত প্ল্যাটফর্ম
           </motion.span>
 
           <h1 className="mt-5 text-[32px] font-bold leading-[1.2] tracking-tight text-[#0F172A] sm:text-[44px] lg:text-[50px]">

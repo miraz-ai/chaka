@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import Navbar from '../components/landing/Navbar';
 import Hero from '../components/landing/Hero';
@@ -15,9 +15,29 @@ import {
  * Strictly follows the 6-part Figma structure with zero Admin / RBAC UI.
  */
 export default function ChakaLanding() {
-  const [audienceTab, setAudienceTab] = useState('passenger');
+  const [activeNavTab, setActiveNavTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.replace('#', '');
+      if (['verify', 'how', 'audience', 'garage'].includes(h)) return h;
+    }
+    return 'verify';
+  });
+  const [audienceTab, setAudienceTab] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#garage'
+      ? 'garage'
+      : 'passenger'
+  );
   const [scanState, setScanState] = useState('idle'); // idle | scanning | done
   const scanTimer = useRef(null);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '');
+    if (hash === 'garage') {
+      document.getElementById('audience')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (['verify', 'how', 'audience'].includes(hash)) {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
 
   const scrollTo = useCallback((id) => {
     if (id === 'top') {
@@ -29,6 +49,11 @@ export default function ChakaLanding() {
 
   const navigate = useCallback(
     (id) => {
+      if (['verify', 'how', 'audience', 'garage'].includes(id)) {
+        setActiveNavTab(id);
+      } else if (id === 'top') {
+        setActiveNavTab('verify');
+      }
       if (id === 'garage') {
         setAudienceTab('garage');
         scrollTo('audience');
@@ -49,6 +74,7 @@ export default function ChakaLanding() {
   }, []);
 
   const scanFromAnywhere = useCallback(() => {
+    setActiveNavTab('verify');
     scrollTo('verify');
     startScan();
   }, [scrollTo, startScan]);
@@ -64,6 +90,7 @@ export default function ChakaLanding() {
           .font-en { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         `}</style>
         <Navbar
+          activeTab={activeNavTab}
           onNavigate={navigate}
           onPrimaryAction={scanFromAnywhere}
           loginHref="/admin/login"

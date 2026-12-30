@@ -7,7 +7,7 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import { Menu, X, ScanQrCode } from 'lucide-react';
-import { ChakaWheel, FolkMotif, LivePulse } from './primitives';
+import { ChakaWheel, FolkMotif } from './primitives';
 
 const PUBLIC_LINKS = [
   { id: 'verify', label: 'QR যাচাই' },
@@ -25,9 +25,11 @@ export default function Navbar({
   onPrimaryAction,
   primaryLabel = 'QR স্ক্যান করুন',
   subtitle = 'ডিজিটাল রিকশা নিবন্ধন ও নিরাপত্তা প্ল্যাটফর্ম',
-  badgeText = 'পাইলট সক্রিয়',
+  brandHref = '#top',
   loginHref = '/',
   loginLabel = 'লগইন',
+  loginActive = false,
+  activeTab: controlledActiveTab,
   links = PUBLIC_LINKS,
 }) {
   const { scrollY } = useScroll();
@@ -36,6 +38,15 @@ export default function Navbar({
   const [hovered, setHovered] = useState(null);
   const [brandHovered, setBrandHovered] = useState(false);
   const [open, setOpen] = useState(false);
+  const [internalActiveTab, setInternalActiveTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.replace('#', '');
+      if (links.some((l) => l.id === h)) return h;
+    }
+    return null;
+  });
+
+  const activeTab = controlledActiveTab !== undefined ? controlledActiveTab : internalActiveTab;
 
   useMotionValueEvent(scrollY, 'change', (v) => {
     const next = v > 24;
@@ -44,6 +55,9 @@ export default function Navbar({
 
   const go = (item) => {
     setOpen(false);
+    if (controlledActiveTab === undefined) {
+      setInternalActiveTab(item.id);
+    }
     onNavigate?.(item.id);
   };
 
@@ -85,12 +99,14 @@ export default function Navbar({
 
         {/* Left — Bare Chaka wheel emblem (z-20) + চাকা text emerging directly from behind it (z-10) */}
         <a
-          href="#top"
+          href={brandHref}
           onMouseEnter={() => setBrandHovered(true)}
           onMouseLeave={() => setBrandHovered(false)}
           onClick={(e) => {
-            e.preventDefault();
-            onNavigate?.('top');
+            if (onNavigate) {
+              e.preventDefault();
+              onNavigate('top');
+            }
           }}
           className="group relative z-10 flex items-center pl-1.5 pr-2 transition-transform active:scale-[0.98]"
         >
@@ -116,14 +132,8 @@ export default function Navbar({
               transition={{ duration: 1.3, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
               className="flex flex-col pl-2.5 leading-none"
             >
-              <span className="flex items-center gap-2">
-                <span className="text-[20px] font-bold tracking-tight text-[#0F172A] sm:text-[21px]">
-                  চাকা
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                  <LivePulse size={5.5} />
-                  {badgeText}
-                </span>
+              <span className="text-[20px] font-bold tracking-tight text-[#0F172A] sm:text-[21px]">
+                চাকা
               </span>
               <span className="mt-1 hidden text-[10.5px] font-medium text-slate-600 sm:inline">
                 {subtitle}
@@ -132,25 +142,25 @@ export default function Navbar({
           </span>
         </a>
 
-        {/* Center — Unboxed nav links with warm rickshaw-art marigold tint & tri-color stripe hover */}
+        {/* Center — Unboxed nav links matching AdminTopBar active/hover pill (zero bottom bars) */}
         <ul
           className="relative z-10 hidden items-center gap-1 lg:flex"
           onMouseLeave={() => setHovered(null)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              setHovered(null);
+            }
+          }}
         >
           {links.map((l) => {
-            const isHovered = hovered === l.id;
-            const hoverOverlay = isHovered && (
+            const isActive = activeTab === l.id;
+            const isHighlighted = (hovered ?? activeTab) === l.id;
+            const pillOverlay = isHighlighted && (
               <motion.span
                 layoutId="chaka-nav-hover-pill"
                 className="pointer-events-none absolute inset-0 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/[0.14]"
                 transition={{ type: 'spring', stiffness: 400, damping: 34 }}
-              >
-                <span className="absolute inset-x-4 bottom-[3px] flex h-[1.5px] gap-1 opacity-85">
-                  <span className="flex-1 rounded-full bg-[#DC2626]/70" />
-                  <span className="flex-1 rounded-full bg-[#F59E0B]/90" />
-                  <span className="flex-1 rounded-full bg-[#059669]/75" />
-                </span>
-              </motion.span>
+              />
             );
 
             return (
@@ -158,26 +168,36 @@ export default function Navbar({
                 {l.href ? (
                   <a
                     href={l.href}
+                    aria-current={isActive ? 'page' : undefined}
                     onMouseEnter={() => setHovered(l.id)}
                     onFocus={() => setHovered(l.id)}
-                    className={`relative inline-block cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-semibold transition-colors ${
-                      isHovered ? 'text-[#991B1B]' : 'text-[#0F172A]/85 hover:text-[#991B1B]'
+                    className={`relative inline-block cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] transition-colors ${
+                      isHighlighted
+                        ? `${isActive ? 'font-bold' : 'font-semibold'} text-[#991B1B]`
+                        : isActive
+                        ? 'font-bold text-[#0F172A] hover:text-[#991B1B]'
+                        : 'font-semibold text-[#0F172A]/85 hover:text-[#991B1B]'
                     }`}
                   >
-                    {hoverOverlay}
+                    {pillOverlay}
                     <span className="relative whitespace-nowrap">{l.label}</span>
                   </a>
                 ) : (
                   <button
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onMouseEnter={() => setHovered(l.id)}
                     onFocus={() => setHovered(l.id)}
                     onClick={() => go(l)}
-                    className={`relative cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-semibold transition-colors ${
-                      isHovered ? 'text-[#991B1B]' : 'text-[#0F172A]/85 hover:text-[#991B1B]'
+                    className={`relative cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] transition-colors ${
+                      isHighlighted
+                        ? `${isActive ? 'font-bold' : 'font-semibold'} text-[#991B1B]`
+                        : isActive
+                        ? 'font-bold text-[#0F172A] hover:text-[#991B1B]'
+                        : 'font-semibold text-[#0F172A]/85 hover:text-[#991B1B]'
                     }`}
                   >
-                    {hoverOverlay}
+                    {pillOverlay}
                     <span className="relative whitespace-nowrap">{l.label}</span>
                   </button>
                 )}
@@ -196,22 +216,22 @@ export default function Navbar({
           </a>
           <a
             href={loginHref}
-            className="hidden rounded-full px-3.5 py-2 text-[13.5px] font-bold text-[#0F172A] transition-colors hover:bg-[#F59E0B]/[0.15] hover:text-[#991B1B] md:inline-flex"
+            aria-current={loginActive ? 'page' : undefined}
+            className={`relative hidden rounded-full px-3.5 py-2 text-[13.5px] font-bold transition-colors md:inline-flex ${
+              loginActive
+                ? 'border border-[#F59E0B]/30 bg-[#F59E0B]/[0.14] text-[#991B1B]'
+                : 'text-[#0F172A] hover:bg-[#F59E0B]/[0.15] hover:text-[#991B1B]'
+            }`}
           >
-            {loginLabel}
+            <span>{loginLabel}</span>
           </a>
           <motion.button
             type="button"
             onClick={onPrimaryAction}
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.96 }}
-            className="group relative inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full border border-[#EAB308]/70 bg-[#FFFDF8] py-2 pl-3.5 pr-4 text-[13.5px] font-bold text-[#0F172A] shadow-[0_4px_14px_-4px_rgba(180,83,9,0.24)] transition-colors hover:bg-white"
+            className="group relative inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#EAB308]/70 bg-[#FFFDF8] py-2 pl-3.5 pr-4 text-[13.5px] font-bold text-[#0F172A] shadow-[0_4px_14px_-4px_rgba(180,83,9,0.24)] transition-colors hover:bg-white"
           >
-            <span className="pointer-events-none absolute inset-x-3.5 bottom-0 flex h-[2px] gap-1">
-              <span className="flex-1 rounded-full bg-[#DC2626]/70" />
-              <span className="flex-1 rounded-full bg-[#F59E0B]/80" />
-              <span className="flex-1 rounded-full bg-[#059669]/70" />
-            </span>
             <ScanQrCode className="h-4 w-4 shrink-0 text-[#DC2626] transition-transform duration-300 group-hover:scale-110" />
             <span className="hidden sm:inline">{primaryLabel}</span>
           </motion.button>
@@ -238,29 +258,37 @@ export default function Navbar({
             className="mx-auto mt-2 max-w-6xl overflow-hidden rounded-3xl border border-[#F3D299] bg-[#FAF5EB]/96 p-2.5 shadow-[0_18px_40px_-14px_rgba(120,72,10,0.28)] backdrop-blur-xl lg:hidden"
           >
             <div className="grid gap-1 sm:grid-cols-2">
-              {links.map((l) =>
-                l.href ? (
+              {links.map((l) => {
+                const isActive = activeTab === l.id;
+                const cls = `flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-2.5 text-left text-[14.5px] transition-colors ${
+                  isActive
+                    ? 'border border-[#F59E0B]/30 bg-[#F59E0B]/[0.14] font-bold text-[#991B1B]'
+                    : 'border border-transparent font-semibold text-[#0F172A] hover:bg-white'
+                }`;
+                return l.href ? (
                   <a
                     key={l.id}
                     href={l.href}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => setOpen(false)}
-                    className="flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-left text-[14.5px] font-semibold text-[#0F172A] transition-colors hover:bg-white"
+                    className={cls}
                   >
                     <span>{l.label}</span>
-                    <span className="text-amber-600">→</span>
+                    <span className={isActive ? 'text-[#991B1B]' : 'text-amber-600'}>→</span>
                   </a>
                 ) : (
                   <button
                     key={l.id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => go(l)}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-2.5 text-left text-[14.5px] font-semibold text-[#0F172A] transition-colors hover:bg-white"
+                    className={cls}
                   >
                     <span>{l.label}</span>
-                    <span className="text-amber-600">→</span>
+                    <span className={isActive ? 'text-[#991B1B]' : 'text-amber-600'}>→</span>
                   </button>
-                )
-              )}
+                );
+              })}
             </div>
             <div className="mt-1.5 grid grid-cols-2 gap-2 border-t border-[#EBC98A]/60 pt-2">
               <a
@@ -271,9 +299,14 @@ export default function Navbar({
               </a>
               <a
                 href={loginHref}
-                className="block w-full rounded-2xl bg-white px-4 py-2.5 text-center text-[14px] font-bold text-[#059669] ring-1 ring-[#F3D299]"
+                aria-current={loginActive ? 'page' : undefined}
+                className={`block w-full rounded-2xl px-4 py-2.5 text-center text-[14px] font-bold ring-1 ${
+                  loginActive
+                    ? 'bg-[#F59E0B]/[0.16] text-[#991B1B] ring-[#F59E0B]/55'
+                    : 'bg-white text-[#059669] ring-[#F3D299]'
+                }`}
               >
-                {loginLabel} →
+                {loginActive ? `${loginLabel} ✓` : `${loginLabel} →`}
               </a>
             </div>
           </motion.div>

@@ -6,6 +6,7 @@ import SosComplaintsTab from './SosComplaintsTab';
 import RegistrationQrTab from './RegistrationQrTab';
 import ChallanFareTab from './ChallanFareTab';
 import SmsAuditTab from './SmsAuditTab';
+import AdminProfileTab from './AdminProfileTab';
 import { isTabRestrictedForRole } from './adminRbacData';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -114,6 +115,7 @@ export default function AdminTabPanels({
   onShowFeedback,
 }) {
   const isBoothRestricted =
+    activeTab !== 'profile' &&
     role.id === 'booth_operator' &&
     (BOOTH_RESTRICTED_TABS.has(activeTab) || isTabRestrictedForRole(activeTab, role));
 
@@ -217,6 +219,13 @@ export default function AdminTabPanels({
               role={role}
               auditLogs={auditLogs}
               onSyncVoicePack={onSyncVoicePack}
+              onShowFeedback={onShowFeedback}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <AdminProfileTab
+              role={role}
               onShowFeedback={onShowFeedback}
             />
           )}
