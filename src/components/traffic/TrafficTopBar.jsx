@@ -64,9 +64,10 @@ export default function TrafficTopBar({
   }, []);
 
   return (
-    <header className="sticky top-3 z-50 mx-auto w-full max-w-[1440px] px-3 sm:px-5">
-      {/* Main Floating Pill Container */}
-      <div className="relative flex items-center justify-between gap-2 rounded-full border border-[#E8DEC8] bg-[#FFFBF2]/92 px-3 py-2 shadow-[0_10px_32px_-14px_rgba(120,85,20,0.18)] backdrop-blur-md">
+    <>
+      <header className="sticky top-0 z-50 mx-auto w-full max-w-[1440px] overflow-visible px-3 pt-3 sm:px-5">
+        {/* Main Floating Pill Container */}
+        <div className="relative flex items-center justify-between gap-2 overflow-visible rounded-full border border-[#E8DEC8] bg-[#FFFBF2]/92 px-3 py-2 shadow-[0_10px_32px_-14px_rgba(120,85,20,0.18)] backdrop-blur-md">
         {/* Clipped subtle floral rickshaw-art accent inside the pill */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
@@ -182,8 +183,8 @@ export default function TrafficTopBar({
         </nav>
 
         {/* Right — Officer Profile Pill + Mobile Menu Toggle */}
-        <div className="relative z-20 flex shrink-0 items-center gap-1.5">
-          <div ref={dropdownRef} className="relative">
+        <div className="relative z-50 flex shrink-0 items-center gap-1.5 overflow-visible">
+          <div ref={dropdownRef} className="relative z-50 overflow-visible">
             <button
               type="button"
               aria-haspopup="menu"
@@ -231,7 +232,7 @@ export default function TrafficTopBar({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: EASE }}
-                  className="absolute right-0 mt-2 w-[288px] overflow-hidden rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] p-2 shadow-[0_18px_44px_-14px_rgba(15,23,42,0.25)]"
+                  className="absolute right-0 top-full z-50 mt-2 w-[288px] rounded-2xl border border-[#E8DEC8] bg-[#FFFCF5] p-2 shadow-[0_18px_44px_-14px_rgba(15,23,42,0.25)]"
                 >
                   {/* Officer Identity Summary */}
                   <div className="rounded-xl border border-[#EFE6D2] bg-[#FBF7EE] px-3 py-2.5">
@@ -362,9 +363,11 @@ export default function TrafficTopBar({
           </motion.div>
         )}
       </AnimatePresence>
+      </header>
 
-      {/* Contextual Duty Checkpoint & Live Shift Status Strip */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#E8DEC8] bg-[#FFFCF5]/92 px-4 py-1.5 text-[12px] shadow-[0_4px_18px_-10px_rgba(120,85,20,0.12)] backdrop-blur-sm">
+      {/* Contextual Duty Checkpoint & Live Shift Status Strip (Normal Flow — Not Sticky) */}
+      <div className="relative z-10 mx-auto mt-2 w-full max-w-[1440px] px-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#E8DEC8] bg-[#FFFCF5]/92 px-4 py-1.5 text-[12px] shadow-[0_4px_18px_-10px_rgba(120,85,20,0.12)] backdrop-blur-sm">
         <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0F2137]">
           <LivePulse color="#009E5C" size={7} />
           <span className="text-[#475569]">চেকপোস্ট:</span>
@@ -414,7 +417,8 @@ export default function TrafficTopBar({
             </span>
           )}
         </div>
+        </div>
       </div>
-    </header>
+    </>
   );
 }
